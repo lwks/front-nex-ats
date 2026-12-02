@@ -632,6 +632,10 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
   } | null>(null)
   const [cvDownloadError, setCvDownloadError] = useState<string | null>(null)
   const [isDownloadingCv, setIsDownloadingCv] = useState(false)
+  const [isAdvancingCandidate, setIsAdvancingCandidate] = useState(false)
+  const [candidateStatusConflict, setCandidateStatusConflict] = useState(false)
+  const advancingCandidateRef = useRef(false)
+  const [candidateStatusError, setCandidateStatusError] = useState<string | null>(null)
   const previousSelectedCandidateId = useRef<string | null>(null)
   const [candidateCounts, setCandidateCounts] = useState<CandidateCountState>({
     totalCandidates: 0,
@@ -820,6 +824,11 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
     previousSelectedCandidateId.current = currentCandidateId
   }, [hydratedSelectedCandidate?.id, hydratedSelectedCandidate?.notes])
 
+  useEffect(() => {
+    setCandidateStatusError(null)
+    setCandidateStatusConflict(false)
+  }, [hydratedSelectedCandidate?.id])
+
   const handleSaveCandidateNote = async () => {
     if (!hydratedSelectedCandidate || hydratedSelectedCandidate.somenteLeitura || currentJob?.status === 'Encerrada') {
       return
@@ -888,13 +897,13 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
     } finally { setIsDownloadingCv(false) }
   }
 
-  const handleCandidateStatusChange = async (application: Application, status: ApplicationStatus) => {
+  const handleCandidateStatusChange = async (application: Application, status: ApplicationStatus, sourceStatus?: ApplicationStatus) => {
     if (currentJob?.status === 'Encerrada' || application.somenteLeitura) throw new Error('Esta candidatura está disponível somente para consulta.')
     if (!application.recordId) {
       throw new Error("Nao foi possivel identificar o candidato para atualizar a etapa.")
     }
 
-    const result = await updateCandidateStatus(application.recordId, status)
+    const result = await updateCandidateStatus(application.recordId, status, sourceStatus)
     const nextFields: Partial<Application> = {
       recordId: result.id ?? application.recordId,
       status: mapApiStatusToBoardStatus(result.status),
@@ -912,6 +921,26 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
     setSelectedCandidate((previous) =>
       previous && previous.id === application.id ? { ...previous, ...nextFields } : previous,
     )
+  }
+
+  const currentStageIndex = boardColumns.findIndex(column => column.id === hydratedSelectedCandidate?.status)
+  const nextStage = currentStageIndex >= 0 && currentStageIndex < boardColumns.findIndex(column => column.id === "contratado") ? boardColumns[currentStageIndex + 1] : undefined
+  const canAdvanceCandidate = Boolean(nextStage && currentJob?.status !== "Encerrada" && !hydratedSelectedCandidate?.somenteLeitura)
+
+  const handleAdvanceCandidate = async () => {
+    if (!canAdvanceCandidate || !hydratedSelectedCandidate || !nextStage || advancingCandidateRef.current) return
+    advancingCandidateRef.current = true
+    setIsAdvancingCandidate(true)
+    setCandidateStatusError(null)
+    try {
+      await handleCandidateStatusChange(hydratedSelectedCandidate, nextStage.id, mapApiStatusToBoardStatus(hydratedSelectedCandidate.status))
+    } catch (error) {
+      if (error && typeof error === "object" && "status" in error && error.status === 409) setCandidateStatusConflict(true)
+      setCandidateStatusError(error instanceof Error ? error.message : "Não foi possível avançar a candidatura.")
+    } finally {
+      advancingCandidateRef.current = false
+      setIsAdvancingCandidate(false)
+    }
   }
 
   const selectedCandidateIndex = candidateSequence.findIndex(candidate => candidate.id === selectedCandidate?.id)
@@ -981,10 +1010,11 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => { if (currentJob?.jobGuid) setNotificationTarget({ jobId: currentJob.jobGuid, jobTitle: currentJob.title, cycle: hydratedSelectedCandidate.ciclo ?? 1, candidateId: hydratedSelectedCandidate.recordId ?? hydratedSelectedCandidate.id, close: false }) }} className="rounded-lg border-2 border-orange-300 px-3 py-1 text-xs font-semibold">Enviar e-mail</button>
-              <button type="button" disabled={!nextCandidate || isSavingCandidateNote} onClick={() => { if (nextCandidate) setSelectedCandidate(nextCandidate) }} className="rounded-lg border-2 border-gray-300 px-3 py-1 text-xs font-semibold disabled:opacity-50">Próximo</button>
+              <button type="button" disabled={!nextCandidate || isSavingCandidateNote || isAdvancingCandidate} onClick={() => { if (nextCandidate) setSelectedCandidate(nextCandidate) }} className="rounded-lg border-2 border-gray-300 px-3 py-1 text-xs font-semibold disabled:opacity-50">Próximo candidato</button>
               <button
                 type="button"
                 onClick={() => setSelectedCandidate(null)}
+                disabled={isAdvancingCandidate}
                 className="rounded-lg border-2 border-gray-300 px-3 py-1 text-xs font-semibold text-gray-600 transition hover:border-[#FF6B00] hover:text-[#FF6B00]"
               >
                 Fechar
@@ -993,24 +1023,36 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              {hydratedSelectedCandidate.hasCv && currentJob?.ownerSub === companyUserId ? (
-                <div className="sm:col-span-2">
-                  <div className="flex flex-wrap gap-3">
-                    <button type="button" onClick={handleDownloadCv} disabled={isDownloadingCv} className="rounded-lg bg-[#FF6B00] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-                      {isDownloadingCv ? 'Preparando download...' : 'Baixar CV'}
-                    </button>
-                    {hydratedSelectedCandidate.cvFilename?.toLowerCase().endsWith('.pdf') ? (
-                      <a href={`/api/candidates/${encodeURIComponent(hydratedSelectedCandidate.recordId ?? hydratedSelectedCandidate.id)}/cv-download?view=inline`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-orange-600 px-4 py-2 text-sm font-semibold text-orange-700">
-                        Visualizar CV
-                      </a>
-                    ) : null}
-                  </div>
-                  {!hydratedSelectedCandidate.cvFilename?.toLowerCase().endsWith('.pdf') ? (
-                    <p className="mt-2 text-sm text-gray-600">Este currículo está em formato Word e não pode ser visualizado no navegador. Use Baixar CV para abrir o arquivo.</p>
+              <div className="sm:col-span-2 space-y-3">
+                <div className="flex flex-wrap items-start gap-3">
+                  <a href={`/empresa/candidaturas/${encodeURIComponent(hydratedSelectedCandidate.recordId ?? hydratedSelectedCandidate.id)}`} className="rounded-lg bg-[#FF6B00] px-5 py-3 text-sm font-semibold text-white">Ver mais detalhes</a>
+                  {hydratedSelectedCandidate.hasCv && currentJob?.ownerSub === companyUserId ? (
+                    <div>
+                      <div className="flex flex-wrap gap-3">
+                        <button type="button" onClick={handleDownloadCv} disabled={isDownloadingCv} className="rounded-lg bg-[#FF6B00] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+                          {isDownloadingCv ? 'Preparando download...' : 'Baixar CV'}
+                        </button>
+                        {hydratedSelectedCandidate.cvFilename?.toLowerCase().endsWith('.pdf') ? (
+                          <a href={`/api/candidates/${encodeURIComponent(hydratedSelectedCandidate.recordId ?? hydratedSelectedCandidate.id)}/cv-download?view=inline`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-orange-600 px-4 py-2 text-sm font-semibold text-orange-700">
+                            Visualizar CV
+                          </a>
+                        ) : null}
+                      </div>
+                      {!hydratedSelectedCandidate.cvFilename?.toLowerCase().endsWith('.pdf') ? (
+                        <p className="mt-2 text-sm text-gray-600">Este currículo está em formato Word e não pode ser visualizado no navegador. Use Baixar CV para abrir o arquivo.</p>
+                      ) : null}
+                      {cvDownloadError ? <p role="alert" className="mt-2 text-sm text-red-700">{cvDownloadError}</p> : null}
+                    </div>
                   ) : null}
-                  {cvDownloadError ? <p role="alert" className="mt-2 text-sm text-red-700">{cvDownloadError}</p> : null}
                 </div>
-              ) : null}
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-sm font-medium">Etapa atual · {boardColumns[currentStageIndex]?.titulo}</p>
+                  {canAdvanceCandidate && nextStage ? <button type="button" onClick={handleAdvanceCandidate} disabled={isAdvancingCandidate || isSavingCandidateNote || candidateStatusConflict} className="rounded-lg bg-[#FF6B00] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+                    {isAdvancingCandidate ? "Avançando..." : `Avançar para ${nextStage.titulo}`}
+                  </button> : null}
+                </div>
+                {candidateStatusError ? <p role="alert" className="text-sm text-red-700">{candidateStatusError}</p> : null}
+              </div>
               <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Email</p>
                 {hydratedSelectedCandidate.email ? (
@@ -1138,7 +1180,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
               <textarea
                 value={candidateNotesDraft}
                 onChange={(event) => setCandidateNotesDraft(event.target.value)}
-                disabled={currentJob?.status === "Encerrada" || hydratedSelectedCandidate.somenteLeitura}
+                disabled={isAdvancingCandidate || currentJob?.status === "Encerrada" || hydratedSelectedCandidate.somenteLeitura}
                 rows={5}
                 placeholder="Registre observacoes sobre entrevista, proximos passos, riscos ou destaque do perfil."
                 className="mt-4 w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-orange-100"
@@ -1160,14 +1202,13 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
                 {currentJob?.status !== "Encerrada" && !hydratedSelectedCandidate.somenteLeitura ? <button
                   type="button"
                   onClick={() => void handleSaveCandidateNote()}
-                  disabled={isSavingCandidateNote}
+                  disabled={isSavingCandidateNote || isAdvancingCandidate}
                   className="rounded-lg bg-[#FF6B00] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#e66000] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSavingCandidateNote ? "Salvando..." : "Salvar anotacao"}
                 </button> : <span className="text-sm text-gray-600">Somente consulta: ciclo encerrado.</span>}
               </div>
             </div>
-            <div className="mt-5 flex justify-end border-t pt-5"><a href={`/empresa/candidaturas/${encodeURIComponent(hydratedSelectedCandidate.recordId ?? hydratedSelectedCandidate.id)}`} className="rounded-lg bg-[#FF6B00] px-5 py-3 text-sm font-semibold text-white">Ver mais detalhes</a></div>
           </div>
         </div>
       ) : null}

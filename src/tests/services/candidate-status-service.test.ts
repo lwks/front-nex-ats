@@ -57,3 +57,11 @@ describe("updateCandidateStatus", () => {
     )
   })
 })
+
+
+it("sends the displayed source stage and reports a conflict requiring reload", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 409 })
+  vi.stubGlobal("fetch", fetchMock)
+  await expect(updateCandidateStatus("candidate", "entrevista-rh", "novos")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("Recarregue") })
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ status: "entrevista-rh", status_origem: "novo" })
+})

@@ -211,6 +211,7 @@ test('browser creates and closes one vacancy, retains private reason, and blocks
   const jobId = (await createdResponse.json()).data.guid_id as string
   await expect(page).toHaveURL(/\/empresa\/candidaturas/, { timeout: 20_000 })
 
+  await page.getByPlaceholder('Buscar por vaga, descricao, local ou skills...').fill(title)
   await page.getByRole('button').filter({ hasText: title }).click()
   await page.getByLabel('Motivo do encerramento (opcional)').fill(reason)
   await page.getByRole('button', { name: 'Encerrar vaga' }).click()
@@ -230,7 +231,15 @@ test('browser creates and closes one vacancy, retains private reason, and blocks
   await page.goto(`/candidaturas?vagaGuid=${encodeURIComponent(jobId)}`)
   await expect(page.getByRole('heading', { name: 'Vaga encerrada' })).toBeVisible({ timeout: 30_000 })
   await page.goto('/jobs/list')
+  const closedCatalog = page.waitForResponse(response => response.url().includes('/api/jobs?') && response.url().includes('status=closed') && response.request().method() === 'GET')
   await page.getByRole('button', { name: 'Encerradas', exact: true }).click()
+  expect((await closedCatalog).status()).toBe(200)
+  await expect(page.locator('article').first()).toBeVisible()
+  const loadMore = page.getByRole('button', { name: 'Carregar mais vagas', exact: true })
+  while (await loadMore.isVisible()) {
+    await loadMore.click()
+    await expect(page.getByRole('button', { name: 'Carregando...', exact: true })).toHaveCount(0)
+  }
   const publicCard = page.locator('article').filter({ hasText: title })
   await expect(publicCard).toContainText('Encerrada')
   await expect(publicCard).toContainText('Candidaturas encerradas')
