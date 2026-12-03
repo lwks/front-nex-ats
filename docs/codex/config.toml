@@ -1,0 +1,5 @@
+# Instalar em <workspace>/.codex/config.toml.
+# Modelo e esforço são herdados da sessão principal.
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 3

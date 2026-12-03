@@ -1,5 +1,11 @@
 # Executar front e back localmente
 
+## Equipe Codex e autorização
+
+Abra a pasta pai no Codex. Siga [o guia compartilhado](AGENTS.parent.md) e instale os quatro agentes conforme [o guia da equipe](codex/README.md), que inclui cópia explícita da configuração e verificações em nova sessão. Antes de planejar ou implementar, confira branch/status dos projetos; em `develop` ou `main`, avise o usuário e aguarde resposta humana.
+
+O coordenador delega tarefas simples a Dev → QA e complexas a PM → Tech Lead → Dev → QA → revisão final do Tech Lead. Durante a validação, o QA é o único responsável pelos processos do harness, após autorização humana explícita para cada comando e alcance necessários. Isso inclui `dev:local`, `test:e2e:local`, `local:doctor`, `local:reset` e os launchers diretamente, no front e no back. Reset exige autorização própria. Um pedido genérico para implementar ou testar não autoriza o harness. Sem autorização, continue verificações permitidas e registre a validação local como pendente.
+
 ## Pipeline e ciclos da vaga
 
 Em `/empresa/candidaturas`, encerrar retira Novos, RH, Técnica e Proposta da pipeline e registra o encerramento no histórico. Contratados e Rejeitados continuam nas colunas finais, disponíveis somente para consulta. O aviso e o cursor indicam o bloqueio da movimentação, preservando a abertura dos detalhes.
@@ -14,6 +20,11 @@ Requer Node.js 22+, npm e os diretórios irmãos `front-nex-ats` e `lambda-api-n
 # Na pasta pai:
 npm --prefix front-nex-ats ci
 npm --prefix lambda-api-next ci
+```
+
+Somente após autorização humana explícita, o QA inicia o harness:
+
+```bash
 npm --prefix front-nex-ats run dev:local
 ```
 
@@ -24,8 +35,8 @@ O launcher sobe o simulador Supabase em 54329, Express em 3001 e Next em 3000, t
 O banco e CVs são persistidos em `../lambda-api-next/.harness/`, ignorado pelo Git. Já existe uma vaga da empresa local, uma candidata e um PDF fictício. Use os CEPs `01001000`, `01310100` ou `20040002`; outros retornam 404 offline.
 
 ```bash
-npm run local:doctor  # em outro terminal, verifica os três serviços
-# Pare o launcher antes de restaurar os dados fictícios:
+npm run local:doctor  # QA, após autorização explícita para verificar os serviços
+# Somente com autorização própria para reset e após parar o launcher:
 npm run local:reset
 ```
 
@@ -41,8 +52,13 @@ npm run lint
 npm run build
 npx playwright install chromium
 npm run test:e2e
+```
+
+Somente com autorização humana explícita para estes comandos, executados pelo QA:
+
+```bash
 npm run test:e2e:local
-# Alternativa sem Chromium, valida integração real por HTTP:
+# Alternativa sem Chromium: integração HTTP no ambiente simulado, também exige autorização:
 npm run test:e2e:local -- api.spec.ts
 ```
 
@@ -50,4 +66,4 @@ O E2E integrado sobe os dois repositórios e auth local em portas 3100/3101/5433
 
 O modo local é recusado no build de produção, no Lambda handler e em runtimes hospedados. Os handlers `/api/local/*` ficam indisponíveis no modo normal. O simulador não é um servidor de identidade para uso público. Não configure `HARNESS_MODE=local` em Netlify/AWS/Vercel.
 
-Copie [AGENTS.parent.md](AGENTS.parent.md) para a pasta pai com o nome `AGENTS.md` e abra a pasta pai no Codex. O guia detalha fluxos, dados, limites e comandos.
+Instale [AGENTS.parent.md](AGENTS.parent.md) e os cinco TOMLs conforme [o guia da equipe](codex/README.md); compare/mescle arquivos existentes antes de instalar e abra uma nova sessão na pasta pai. O relatório do QA deve separar testes unitários, integração HTTP, confirmação visual e E2E completo. Sem acesso ao navegador, registre a limitação sem declarar validação visual.
