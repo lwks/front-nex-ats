@@ -46,6 +46,7 @@ describe("/jobs/create payload helpers", () => {
     const payload = buildJobPayload(createValidFormState({ time: times }), "job-guid-1", "2026-07-23")
 
     expect(payload).toMatchObject({
+      papeis_responsaveis: ["gestor"],
       titulo: "Desenvolvedor Front-end",
       area: [3],
       time: times,
@@ -115,4 +116,9 @@ describe("/jobs/create payload helpers", () => {
     expect(() => validateJobFormState(createValidFormState({ valor_inicial: "12.000", valor_final: "8.000" })))
       .toThrow("O valor inicial nao pode ser maior que o valor final.")
   })
+})
+
+
+it("includes the optional recruiter while keeping the manager", () => {
+  expect(buildJobPayload(createValidFormState({ incluirRecrutador: true }), "roles-job", "2026-11-30").papeis_responsaveis).toEqual(["gestor", "recrutador"])
 })

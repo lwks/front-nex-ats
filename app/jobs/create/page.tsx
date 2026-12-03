@@ -65,6 +65,7 @@ function createDefaultFormState(): JobFormState {
     softSkills: [],
     valor_inicial: "",
     valor_final: "",
+    incluirRecrutador: false,
     exibir_salario: false,
   }
 }
@@ -184,6 +185,14 @@ export default function CreateJobPage() {
           <p className="mt-4 text-base text-muted-foreground">Preencha os campos abaixo para cadastrar uma nova oportunidade.</p>
         </header>
         <form onSubmit={handleSubmit} className="space-y-8">
+          <fieldset className="space-y-3 rounded-lg border p-4">
+            <legend className="px-2 text-sm font-semibold">Participação na vaga</legend>
+            <p className="text-sm">Gestor · obrigatório</p>
+            <label htmlFor="incluir-recrutador" className="flex items-center gap-3 text-sm">
+              <Checkbox id="incluir-recrutador" checked={form.incluirRecrutador === true} onCheckedChange={(checked) => update("incluirRecrutador", checked === true)} />
+              Incluir Recrutador
+            </label>
+          </fieldset>
           <section className="grid gap-6 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="titulo">Titulo da vaga</Label>

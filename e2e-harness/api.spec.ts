@@ -65,7 +65,8 @@ test('real local services: sessions, pages, CRUD, CV, role checks and doctor', a
   expect((await request.get(`/api/candidates/${candidateId}/cv-download`)).status()).toBe(403)
 
   await signIn('COMPANY')
-  expect((await request.put(`/api/candidates/${candidateId}`, { data: { status: 'entrevista-rh', anotacoes: 'Integrado' } })).status()).toBe(200)
+  expect((await request.put(`/api/candidates/${candidateId}`, { data: { status: 'entrevista-rh', status_origem: 'novo', anotacoes: 'Integrado' } })).status()).toBe(200)
+  expect((await request.put(`/api/candidates/${candidateId}`, { data: { status: 'proposta', status_origem: 'novo' } })).status()).toBe(409)
   const list = await (await request.get(`/api/candidates/by-job-guids?guid_vaga=${jobId}`)).json()
   expect(list.data.items[0]).toMatchObject({ guid_id: candidateId, anotacoes: 'Integrado', status: 'entrevista-rh' })
   const download = await request.get(`/api/candidates/${candidateId}/cv-download`)

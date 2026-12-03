@@ -18,6 +18,7 @@ export type JobFormState = {
   softSkills: string[]
   valor_inicial: string
   valor_final: string
+  incluirRecrutador?: boolean
   exibir_salario: boolean
 }
 
@@ -62,6 +63,7 @@ export function validateJobFormState(form: JobFormState) {
 export function buildJobPayload(form: JobFormState, guidId: string, publishedAt: string, areaOptions?: OnboardingOption[]) {
   validateJobFormState(form)
   return {
+    papeis_responsaveis: form.incluirRecrutador ? ["gestor", "recrutador"] : ["gestor"],
     titulo: form.titulo.trim(),
     descricao: form.descricao.trim(),
     area: areaValuesToNumbers(form.area, areaOptions),
