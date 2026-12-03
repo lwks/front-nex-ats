@@ -1,4 +1,11 @@
 
+## Equipe do workspace
+
+- Antes de iniciar planejamento ou implementação, confira branch e `git status`. Em `develop` ou `main`, avise o usuário e aguarde resposta humana antes de continuar.
+- Abra a pasta pai no Codex e siga o guia compartilhado `docs/AGENTS.parent.md`. A equipe e a instalação dos quatro agentes estão em `docs/codex/README.md`; essa pasta contém a fonte versionada dos TOMLs instalados em `../.codex/`.
+- O coordenador delega: tarefas simples seguem Dev → QA; complexas seguem PM → Tech Lead → Dev → QA → revisão final do Tech Lead. Somente o coordenador cria subtarefas. PM/Tech Lead analisam, Dev edita e QA verifica sem corrigir código.
+- Durante a validação, somente QA controla os processos do harness, após autorização humana explícita repassada pelo coordenador para os comandos e alcance concedidos. Reset exige autorização explícita própria. Sem autorização, continue verificações permitidas e registre a validação do harness como pendente.
+
 ## Regras de validação ao implementar mudanças
 
 - Para toda mudança no front-end, incluindo páginas, componentes, hooks, services, estilos e configurações, execute antes de concluir a tarefa a bateria mínima de validação: `npm.cmd test`, `npm.cmd run lint` e `npm.cmd run build`.
