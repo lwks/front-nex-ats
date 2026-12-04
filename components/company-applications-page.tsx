@@ -1,5 +1,7 @@
 "use client"
 
+import { CompanyJobResponsible } from "@/components/company-job-responsible"
+import { CandidateNoteConflictError } from "@/services/candidate-notes-service"
 import Link from "next/link"
 import type { ChangeEventHandler, ReactNode } from "react"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -41,6 +43,10 @@ type CandidateCountState = {
 
 export type CompanyApplicationsJob = JobCard & {
   ownerSub?: string
+  responsibleSub?: string
+  responsibleName?: string
+  companyId?: string
+  permissions?: { editar?: boolean; encerrar?: boolean; reabrir?: boolean; excluir?: boolean; trocarResponsavel?: boolean; baixarCv?: boolean; operarPipeline?: boolean }
   team: string
   createdBy: string
   createdAt: string
@@ -67,6 +73,7 @@ export type CompanyApplicationsViewProps = {
   jobsError: string | null
   onSearchChange: ChangeEventHandler<HTMLInputElement>
   onJobSelect: (jobGuid: string) => void
+  onResponsibleChanged?: (job: Record<string, unknown>) => void
   onPageChange: (page: number) => void
   board?: ReactNode
   jobStatusFilter?: "open" | "closed" | "all"
@@ -227,6 +234,10 @@ export function normalizeCompanyJob(item: ApiJob, index: number): CompanyApplica
   return {
     id: idSource,
     ownerSub: pickString(item.owner_sub),
+    companyId: pickString(item.empresa_id),
+    responsibleSub: pickString(item.gestor_responsavel_sub),
+    responsibleName: pickString(item.gestor_responsavel_nome),
+    permissions: item.permissoes as CompanyApplicationsJob["permissions"],
     jobGuid,
     title,
     company:
@@ -376,6 +387,7 @@ export function CompanyApplicationsView({
   onSearchChange,
   onJobSelect,
   onPageChange,
+  onResponsibleChanged,
   board,
   jobStatusFilter = "open",
   onJobStatusFilterChange = () => undefined,
@@ -587,16 +599,17 @@ export function CompanyApplicationsView({
 
           {currentJob && hasSearchResults ? (
             <section className="rounded-lg border-2 border-gray-200 bg-white p-4 shadow-sm">
+              <CompanyJobResponsible key={currentJob.jobGuid} job={currentJob} onChanged={onResponsibleChanged} />
               {currentJob.status !== "Encerrada" ? (
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-gray-200 pb-4">
                   <div className="min-w-60 flex-1">
                     <label htmlFor="close-job-reason" className="mb-1 block text-sm font-semibold text-gray-700">Motivo do encerramento (opcional)</label>
                     <input id="close-job-reason" maxLength={1000} value={closeReasonDraft} onChange={(event) => onCloseReasonChange(event.currentTarget.value)} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="Registre o motivo, se desejar" />
                   </div>
-                  <button type="button" onClick={onCloseJob} disabled={isClosingJob} className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{isClosingJob ? "Encerrando..." : "Encerrar vaga"}</button>
+                  <button type="button" onClick={onCloseJob} disabled={isClosingJob || currentJob.permissions?.encerrar === false} className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{isClosingJob ? "Encerrando..." : "Encerrar vaga"}</button>
                 </div>
               ) : (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-md bg-gray-50 p-4 text-sm text-gray-700"><div><strong>Vaga encerrada.</strong>{currentJob.closeReason ? <p className="mt-1">Motivo: {currentJob.closeReason}</p> : <p className="mt-1">Nenhum motivo informado.</p>}</div><button type="button" onClick={onReopenJob} className="rounded-lg bg-orange-600 px-4 py-2 font-semibold text-white">Reabrir vaga</button></div>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-md bg-gray-50 p-4 text-sm text-gray-700"><div><strong>Vaga encerrada.</strong>{currentJob.closeReason ? <p className="mt-1">Motivo: {currentJob.closeReason}</p> : <p className="mt-1">Nenhum motivo informado.</p>}</div><button type="button" onClick={onReopenJob} disabled={currentJob.permissions?.reabrir === false} className="rounded-lg bg-orange-600 px-4 py-2 font-semibold text-white">Reabrir vaga</button></div>
               )}
               <p className="mb-3 text-sm text-slate-500">Ciclo atual: {currentJob.cycle ?? 1}</p>
               {currentJob.status === "Encerrada" ? <p role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Esta vaga está encerrada. A movimentação de candidatos está bloqueada. Reabra para receber novas candidaturas. Participantes de ciclos anteriores permanecem somente para consulta.</p> : null}
@@ -625,6 +638,8 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
   const [jobsError, setJobsError] = useState<string | null>(null)
   const [candidateOverrides, setCandidateOverrides] = useState<Record<string, Partial<Application>>>({})
   const [candidateNotesDraft, setCandidateNotesDraft] = useState("")
+  const [conflictingNote, setConflictingNote] = useState<string | null>(null)
+  const [reviewedConflict, setReviewedConflict] = useState(false)
   const [isSavingCandidateNote, setIsSavingCandidateNote] = useState(false)
   const [candidateNoteFeedback, setCandidateNoteFeedback] = useState<{
     type: "success" | "error"
@@ -778,7 +793,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
     setCloseJobFeedback(null)
     try {
       const updated = await closeCompanyJob(currentJob.jobGuid, closeReasonDraft, currentJob.cycle ?? 1)
-      const closedJob = { ...currentJob, status: "Encerrada", cycle: updated.ciclo_atual ?? currentJob.cycle ?? 1, closeReason: updated.motivo_encerramento ?? closeReasonDraft }
+      const closedJob = { ...currentJob, permissions: updated.permissoes ?? { ...currentJob.permissions, editar: false, encerrar: false, reabrir: true, operarPipeline: false }, status: "Encerrada", cycle: updated.ciclo_atual ?? currentJob.cycle ?? 1, closeReason: updated.motivo_encerramento ?? closeReasonDraft }
       setJobs((previous) => previous.map((job) => job.jobGuid === currentJob.jobGuid ? closedJob : job))
       setSelectedCandidate(null)
       setCandidateOverrides({})
@@ -794,7 +809,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
     if (!reopenTarget?.jobGuid) return
     const updated = await reopenCompanyJob(reopenTarget.jobGuid, reopenTarget.cycle ?? 1)
     setJobs(previous => previous.map(job => job.jobGuid === reopenTarget.jobGuid
-      ? { ...job, status: 'Aberto', cycle: updated.ciclo_atual, closeReason: undefined } : job))
+      ? { ...job, permissions: updated.permissoes ?? { ...job.permissions, editar: true, encerrar: true, reabrir: false, operarPipeline: true }, status: 'Aberto', cycle: updated.ciclo_atual, closeReason: undefined } : job))
     setJobStatusFilter('open')
     setSelectedJobGuid(reopenTarget.jobGuid)
     setSelectedCandidate(null)
@@ -816,6 +831,8 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
   useEffect(() => {
     const currentCandidateId = hydratedSelectedCandidate?.id ?? null
     setCvDownloadError(null)
+    setConflictingNote(null)
+    setReviewedConflict(false)
     modalContentRef.current?.scrollTo?.(0, 0)
     setCandidateNotesDraft(hydratedSelectedCandidate?.notes ?? "")
     if (shouldClearCandidateNoteFeedback(previousSelectedCandidateId.current, currentCandidateId)) {
@@ -842,6 +859,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
       return
     }
 
+    if (conflictingNote !== null && !reviewedConflict) return
     setIsSavingCandidateNote(true)
     setCandidateNoteFeedback(null)
 
@@ -849,11 +867,13 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
       const result = await updateCandidateNotes(
         hydratedSelectedCandidate.recordId,
         candidateNotesDraft,
+        currentJob?.companyId ? hydratedSelectedCandidate.versaoAnotacao ?? 0 : undefined,
       )
 
       const nextFields: Partial<Application> = {
         recordId: result.id ?? hydratedSelectedCandidate.recordId,
         notes: result.notes,
+        versaoAnotacao: result.version,
         atualizadoEm: result.updatedAt ?? hydratedSelectedCandidate.atualizadoEm,
       }
 
@@ -876,6 +896,15 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
         message: "Anotacao salva com sucesso.",
       })
     } catch (error) {
+      if (error instanceof CandidateNoteConflictError) {
+        const response = await fetch(`/api/candidates/${encodeURIComponent(hydratedSelectedCandidate.recordId)}`, { cache: "no-store" }).catch(() => null)
+        if (response?.ok) {
+          const payload = await response.json()
+          setConflictingNote(payload.data.anotacoes ?? "")
+          setReviewedConflict(false)
+          setCandidateOverrides(previous => ({ ...previous, [hydratedSelectedCandidate.id]: { ...previous[hydratedSelectedCandidate.id], versaoAnotacao: payload.data.versao_anotacao ?? 0 } }))
+        }
+      }
       setCandidateNoteFeedback({
         type: "error",
         message: error instanceof Error ? error.message : "Nao foi possivel salvar a anotacao.",
@@ -886,7 +915,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
   }
 
   const handleDownloadCv = async () => {
-    if (!hydratedSelectedCandidate || !companyUserId || currentJob?.ownerSub !== companyUserId) return
+    if (!hydratedSelectedCandidate || !companyUserId || !(currentJob?.permissions?.baixarCv ?? currentJob?.ownerSub === companyUserId)) return
     setIsDownloadingCv(true)
     setCvDownloadError(null)
     try {
@@ -953,7 +982,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
       colunas={boardColumns}
       draggable={currentJob.status !== "Encerrada"}
       applicationOverrides={candidateOverrides}
-      onStatusChange={currentJob.status === "Encerrada" ? undefined : handleCandidateStatusChange}
+      onStatusChange={currentJob.status === "Encerrada" || currentJob.permissions?.operarPipeline === false ? undefined : handleCandidateStatusChange}
       onApplicationSelect={(application, candidates) => { setCandidateSequence(candidates); setSelectedCandidate(application) }}
     />
   ) : null
@@ -979,6 +1008,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
           setSelectedJobGuid(jobGuid)
           setSelectedCandidate(null)
         }}
+        onResponsibleChanged={updated => { const normalized = normalizeCompanyJob(updated, 0); if (normalized) setJobs(previous => previous.map(job => job.jobGuid === normalized.jobGuid ? normalized : job)) }}
         onPageChange={setCurrentPage}
         board={board}
         jobStatusFilter={jobStatusFilter}
@@ -1026,7 +1056,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
               <div className="sm:col-span-2 space-y-3">
                 <div className="flex flex-wrap items-start gap-3">
                   <a href={`/empresa/candidaturas/${encodeURIComponent(hydratedSelectedCandidate.recordId ?? hydratedSelectedCandidate.id)}`} className="rounded-lg bg-[#FF6B00] px-5 py-3 text-sm font-semibold text-white">Ver mais detalhes</a>
-                  {hydratedSelectedCandidate.hasCv && currentJob?.ownerSub === companyUserId ? (
+                  {hydratedSelectedCandidate.hasCv && (currentJob?.permissions?.baixarCv ?? currentJob?.ownerSub === companyUserId) ? (
                     <div>
                       <div className="flex flex-wrap gap-3">
                         <button type="button" onClick={handleDownloadCv} disabled={isDownloadingCv} className="rounded-lg bg-[#FF6B00] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
@@ -1186,6 +1216,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
                 className="mt-4 w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-orange-100"
               />
 
+              {conflictingNote !== null ? <div className="rounded border border-amber-300 bg-amber-50 p-3 text-sm"><p className="font-semibold">Anotação atual</p><p className="whitespace-pre-wrap">{conflictingNote || "Sem anotação"}</p><label className="mt-3 flex items-center gap-2"><input type="checkbox" checked={reviewedConflict} onChange={event => setReviewedConflict(event.target.checked)} />Revisei a anotação atual e quero salvar meu rascunho.</label></div> : null}
               {candidateNoteFeedback ? (
                 <div
                   className={`mt-3 rounded-lg px-4 py-3 text-sm ${
@@ -1202,7 +1233,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
                 {currentJob?.status !== "Encerrada" && !hydratedSelectedCandidate.somenteLeitura ? <button
                   type="button"
                   onClick={() => void handleSaveCandidateNote()}
-                  disabled={isSavingCandidateNote || isAdvancingCandidate}
+                  disabled={(conflictingNote !== null && !reviewedConflict) || isSavingCandidateNote || isAdvancingCandidate}
                   className="rounded-lg bg-[#FF6B00] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#e66000] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSavingCandidateNote ? "Salvando..." : "Salvar anotacao"}

@@ -34,6 +34,15 @@ describe('fetchCandidatesByJobGuids', () => {
 
     await expect(fetchCandidatesByJobGuids(['vaga-2'])).rejects.toThrow('API request failed (502): upstream error')
   })
+
+  it('chunks more than 20 vacancies and deduplicates returned applications', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => Response.json({ data: { items: [{ guid_id: 'same-application' }] } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await fetchCandidatesByJobGuids(Array.from({ length: 21 }, (_, index) => `job-${index}`))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(new URL(fetchMock.mock.calls[0][0], 'http://localhost').searchParams.getAll('guid_vaga')).toHaveLength(20)
+    expect(result).toEqual({ data: { items: [{ guid_id: 'same-application' }] } })
+  })
 })
 
 describe('fetchCandidatesByJobGuid', () => {
