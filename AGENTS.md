@@ -3,7 +3,7 @@
 
 - Antes de iniciar planejamento ou implementação, confira branch e `git status`. Em `develop` ou `main`, avise o usuário e aguarde resposta humana antes de continuar.
 - Abra a pasta pai no Codex e siga o guia compartilhado `docs/AGENTS.parent.md`. A equipe e a instalação dos quatro agentes estão em `docs/codex/README.md`; essa pasta contém a fonte versionada dos TOMLs instalados em `../.codex/`.
-- O coordenador delega: tarefas simples seguem Dev → QA; complexas seguem PM → Tech Lead → Dev → QA → revisão final do Tech Lead. Somente o coordenador cria subtarefas. PM/Tech Lead analisam, Dev edita e QA verifica sem corrigir código.
+- No Plan mode, toda feature ou bug concreto passa por PM → Tech Lead antes do plano final, com parecer breve se simples. Ambos apenas analisam; dúvidas e revisões de critérios passam pelo coordenador ao usuário quando necessário. Conversas genéricas sobre agentes não acionam o fluxo. Na implementação simples, Dev → QA; na complexa, use a análise já feita e siga Dev → QA → revisão final do Tech Lead. Sem plano prévio, PM → Tech Lead precedem o Dev na implementação complexa. Somente o coordenador cria subtarefas.
 - Durante a validação, somente QA controla os processos do harness, após autorização humana explícita repassada pelo coordenador para os comandos e alcance concedidos. Reset exige autorização explícita própria. Sem autorização, continue verificações permitidas e registre a validação do harness como pendente.
 
 ## Regras de validação ao implementar mudanças
