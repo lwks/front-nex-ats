@@ -58,7 +58,7 @@ test('full local flow uses both repositories, persists data and keeps permission
   await page.getByRole('button', { name: 'Criar vaga', exact: true }).click()
   await expect(page.getByText('Vaga criada com sucesso.', { exact: true })).toBeVisible()
   await expect(page).toHaveURL(/empresa\/candidaturas/)
-  const jobs = await (await context.request.get('/api/jobs')).json()
+  const jobs = await (await context.request.get('/api/jobs/mine')).json()
   expect(jobs.data.items.some((job: { titulo: string; owner_sub: string }) => job.titulo === 'Vaga criada pelo harness' && job.owner_sub === 'company')).toBe(true)
 
   await profile(page, 'candidato')

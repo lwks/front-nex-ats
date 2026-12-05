@@ -44,6 +44,7 @@ export type Application = {
   mensagemEmpresa?: string
   notes?: string
   status: ApplicationStatus | string
+  versaoAnotacao?: number
   atualizadoEm?: string
   cvFilename?: string
   hasCv?: boolean
@@ -249,6 +250,7 @@ export function normalizeCandidate(item: unknown, index: number): Application | 
     historico: Array.isArray(item.historico) ? item.historico.filter(isRecord)
       .filter(event => typeof event.tipo === 'string' && typeof event.ciclo === 'number' && typeof event.mensagem === 'string')
       .map(event => ({ tipo: event.tipo as string, ciclo: event.ciclo as number, mensagem: event.mensagem as string })) : [],
+    versaoAnotacao: typeof item.versao_anotacao === "number" ? item.versao_anotacao : 0,
     atualizadoEm: pickString(item.updatedAt, item.updated_at, item.atualizadoEm),
     cvFilename: isRecord(item.cv) ? pickString(item.cv.filename) : undefined,
     hasCv: Boolean(item.cv && typeof item.cv === 'object' && (item.cv as Record<string, unknown>).filename),

@@ -75,9 +75,15 @@ describe('candidate notification BFF', () => {
   })
   it('explains missing configuration before attempting an email', async () => {
     vi.stubEnv('EMAIL_SERVICE_TOKEN', '')
-    const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock)
+    const fetchMock = vi.fn().mockResolvedValue(candidate()); vi.stubGlobal('fetch', fetchMock)
     expect((await POST(request(), context)).status).toBe(503)
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it('denies access before consulting missing SMTP configuration', async () => {
+    vi.stubEnv('EMAIL_SERVICE_TOKEN', '')
+    const fetchMock = vi.fn().mockResolvedValue(new Response('', { status: 403 })); vi.stubGlobal('fetch', fetchMock)
+    expect((await POST(request(), context)).status).toBe(403)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
   it('blocks a candidate from a different vacancy', async () => {
     const fetchMock = vi.fn().mockResolvedValue(candidate({ guid_vaga: 'other-job' })); vi.stubGlobal('fetch', fetchMock)

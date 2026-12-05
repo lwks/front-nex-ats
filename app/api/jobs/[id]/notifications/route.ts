@@ -43,8 +43,6 @@ export async function POST(request: Request, context: Context) {
     || Object.keys(body).some(key => !['candidateId', 'subject', 'text', 'ciclo'].includes(key))) {
     return json({ message: 'Informe candidato, assunto (até 200 caracteres) e mensagem (até 50 KB).' }, 400)
   }
-  const serviceToken = process.env.EMAIL_SERVICE_TOKEN
-  if (!serviceToken) return json({ message: 'O serviço de e-mail ainda não está configurado neste servidor.' }, 503)
   try {
     const { id } = await context.params
     // Candidate GET independently verifies the company's ownership. Never accept an email from the browser.
@@ -55,6 +53,8 @@ export async function POST(request: Request, context: Context) {
     const { data: candidate } = await candidateResponse.json()
     if (!candidate || candidate.guid_vaga !== id) return json({ message: 'O candidato não pertence a esta vaga.' }, 403)
     if ((candidate.ciclo ?? 1) !== (body.ciclo ?? 1)) return json({ message: 'A candidatura não pertence ao ciclo selecionado.' }, 409)
+    const serviceToken = process.env.EMAIL_SERVICE_TOKEN
+    if (!serviceToken) return json({ message: 'O serviço de e-mail ainda não está configurado neste servidor.' }, 503)
     const to = value(candidate.contato, candidate.email, candidate.cd_email)
     if (!to) return json({ data: { status: 'skipped', message: 'Candidato sem e-mail.' } })
     try {

@@ -43,6 +43,13 @@ describe("updateCandidateNotes", () => {
     })
   })
 
+  it("sends and reads the revision for a shared note", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ data: { anotacoes: "Atualizada", versao_anotacao: 3 } }))
+    vi.stubGlobal("fetch", fetchMock)
+    expect((await updateCandidateNotes("candidate-1", "Atualizada", 2)).version).toBe(3)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).versao_anotacao).toBe(2)
+  })
+
   it("throws when the upstream update fails", async () => {
     vi.stubGlobal(
       "fetch",
@@ -55,7 +62,7 @@ describe("updateCandidateNotes", () => {
     )
 
     await expect(updateCandidateNotes("candidate-1", "nota")).rejects.toThrow(
-      "API request failed (409): candidate locked",
+      "Os dados da candidatura ou da vaga mudaram",
     )
   })
 })

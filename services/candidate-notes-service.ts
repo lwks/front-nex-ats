@@ -1,6 +1,7 @@
 import { CANDIDATES_API_PROXY_URL } from "@/config"
 
 type UpdateCandidateNotesResponse = {
+  versao_anotacao?: number
   id?: string
   updatedAt?: string
   updated_at?: string
@@ -16,6 +17,7 @@ export type CandidateNotesUpdateResult = {
   id?: string
   updatedAt?: string
   notes: string
+  version?: number
 }
 
 function resolveNotes(payload: UpdateCandidateNotesResponse) {
@@ -31,6 +33,7 @@ function resolveNotes(payload: UpdateCandidateNotesResponse) {
 export async function updateCandidateNotes(
   candidateId: string,
   notes: string,
+  version?: number,
 ): Promise<CandidateNotesUpdateResult> {
   const response = await fetch(`${CANDIDATES_API_PROXY_URL}/${encodeURIComponent(candidateId)}`, {
     method: "PUT",
@@ -39,9 +42,11 @@ export async function updateCandidateNotes(
     },
     body: JSON.stringify({
       anotacoes: notes.trim(),
+      ...(version !== undefined ? { versao_anotacao: version } : {}),
     }),
   })
 
+  if (response.status === 409) throw new CandidateNoteConflictError("Os dados da candidatura ou da vaga mudaram. Seu rascunho foi preservado. Revise a versão atual antes de salvar novamente.")
   if (!response.ok) {
     const errorText = await response.text().catch(() => response.statusText)
     throw new Error(`API request failed (${response.status}): ${errorText}`)
@@ -56,5 +61,8 @@ export async function updateCandidateNotes(
     id: payload.id,
     updatedAt: payload.updatedAt ?? payload.updated_at,
     notes: resolveNotes(payload),
+    version: payload.versao_anotacao,
   }
 }
+
+export class CandidateNoteConflictError extends Error {}

@@ -12,6 +12,7 @@ if (harness && (process.env.NODE_ENV !== 'development' || process.env.AWS_LAMBDA
 if (harness) {
   roles.set('company', 'COMPANY')
   roles.set('candidate', 'CANDIDATE')
+  for (const id of ['manager-a', 'manager-b', 'recruiter', 'outside-manager']) roles.set(id, 'COMPANY')
 }
 
 function userIdForEmail(email) {
@@ -82,7 +83,7 @@ createServer(async (request, response) => {
     if (grant === 'password') {
       if (body.password !== 'correct-password') return send(response, 400, { message: 'Invalid login credentials' })
       id = userIdForEmail(body.email)
-      if (harness && !['candidate@example.com', 'company@example.com'].includes(body.email)) return send(response, 400, { message: 'Unknown local profile' })
+      if (harness && !['candidate', 'company', 'manager-a', 'manager-b', 'recruiter', 'outside-manager'].some(profile => body.email === `${profile}@example.com`)) return send(response, 400, { message: 'Unknown local profile' })
       if (id === 'candidate') roles.set(id, 'CANDIDATE')
       if (id === 'company') roles.set(id, 'COMPANY')
     } else if (grant === 'refresh_token') {

@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test"
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/empresa/contexto", route => route.fulfill({ json: { data: {
+    modo: "LEGADO", empresa: null, papel: null, permissoes: { operarVagas: true }, gestores: [],
+  } } }))
+})
+
 async function signIn(page: Page, type: 'candidate' | 'company') {
   await page.goto('/?mode=login')
   await page.waitForLoadState('networkidle')

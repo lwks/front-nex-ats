@@ -188,3 +188,5 @@ Na Hostinger, abra o site no hPanel e acesse as variáveis de ambiente da aplica
 Se a notificação retornar HTTP 503, confira se a variável está disponível no processo Next após o reinício e consulte a mensagem de erro e os registros do servidor. Um teste de autenticação direto na Lambda verifica somente a credencial. Para validar o fluxo completo, faça um único envio real autorizado pela tela da empresa, confira o resultado e confirme o recebimento com o destinatário.
 
 A rota `/jobs/create` cadastra vagas com participação obrigatória de Gestor e opção Incluir Recrutador. Esses papéis são armazenados para relatórios internos futuros.
+
+- `/empresa/vagas/[id]/editar` — edição dos campos da vaga por Gestores autorizados, preservando dados legados não alterados.

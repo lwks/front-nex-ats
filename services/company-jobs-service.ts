@@ -1,4 +1,4 @@
-export type CompanyJobCloseResult = { status?: string; ciclo_atual?: number; motivo_encerramento?: string }
+export type CompanyJobCloseResult = { permissoes?: { editar?: boolean; encerrar?: boolean; reabrir?: boolean; excluir?: boolean; trocarResponsavel?: boolean; baixarCv?: boolean; operarPipeline?: boolean }; status?: string; ciclo_atual?: number; motivo_encerramento?: string }
 
 export async function closeCompanyJob(jobId: string, reason: string, cycle = 1) {
   const response = await fetch(`/api/jobs/${encodeURIComponent(jobId)}/close`, {

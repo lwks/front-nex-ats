@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/empresa/contexto", route => route.fulfill({ json: { data: {
+    modo: "LEGADO", empresa: null, papel: null, permissoes: { operarVagas: true }, gestores: [],
+  } } }))
+})
+
 const jobId = 'synthetic-email-job'
 const recipients = [
   { id: 'person-one', name: 'Pessoa Um', hasEmail: true },
