@@ -87,7 +87,8 @@ type ToastState = { type: "success" | "error"; message: string } | null
 export function JobForm({ editJob }: { editJob?: Record<string, unknown> }) {
   const router = useRouter()
   const companyContext = useCompanyContext()
-  const [responsibleSub, setResponsibleSub] = useState("")
+  const [responsibleSub, setResponsibleSub] = useState(String(editJob?.gestor_responsavel_sub ?? ""))
+  const [recruiterSub, setRecruiterSub] = useState(String(editJob?.recrutador_responsavel_sub ?? ""))
   const [form, setForm] = useState<JobFormState>(() => editJob ? jobToForm(editJob) : createDefaultFormState())
   const [toast, setToast] = useState<ToastState>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -127,6 +128,7 @@ export function JobForm({ editJob }: { editJob?: Record<string, unknown> }) {
     setToast(null)
     let payload: Record<string, unknown>
     try {
+      if (companyContext?.modo === "EMPRESA" && (!responsibleSub || !recruiterSub)) throw new Error("Selecione Hiring Manager e Recruiter.")
       payload = editJob ? buildJobUpdates(form, jobToForm(editJob), editJob) : buildJobPayload(form, generateGuid(), new Date().toISOString().split("T")[0], areaOptions)
     } catch (validationError) {
       setToast({ type: "error", message: validationError instanceof Error ? validationError.message : "Revise os campos obrigatorios." })
@@ -137,7 +139,10 @@ export function JobForm({ editJob }: { editJob?: Record<string, unknown> }) {
       const response = await fetch(editJob ? `${JOBS_API_PROXY_URL}/${encodeURIComponent(String(editJob.guid_id ?? editJob.id))}` : JOBS_API_PROXY_URL, {
         method: editJob ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, ...(!editJob && companyContext?.modo === "EMPRESA" ? { papeis_responsaveis: ["gestor"], ...(responsibleSub ? { gestor_responsavel_sub: responsibleSub } : {}) } : {}) }),
+        body: JSON.stringify({ ...payload, ...(companyContext?.modo === "EMPRESA" ? {
+          papeis_responsaveis: ["gestor", "recrutador"], gestor_responsavel_sub: responsibleSub,
+          recrutador_responsavel_sub: recruiterSub, ...(editJob ? { versao_responsaveis: editJob.versao_responsaveis ?? 0 } : {}),
+        } : {}) }),
       })
       if (!response.ok) {
         let message = "Nao foi possivel criar a vaga. Tente novamente."
@@ -170,6 +175,7 @@ export function JobForm({ editJob }: { editJob?: Record<string, unknown> }) {
 
   const fieldClass = "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
 
+  if (!editJob && companyContext?.permissoes.criarVagas === false) return <p role="alert" className="p-8">Somente Hiring Managers podem criar vagas.</p>
   return (
     <div className="bg-background px-4 py-12">
       {isSubmitting ? <div className="fixed inset-0 z-40 flex items-center justify-center bg-background/80 backdrop-blur-sm"><p className="rounded-lg border bg-card px-6 py-5 shadow-xl">Criando vaga...</p></div> : null}
@@ -181,21 +187,24 @@ export function JobForm({ editJob }: { editJob?: Record<string, unknown> }) {
           <p className="mt-4 text-base text-muted-foreground">Preencha os campos abaixo para cadastrar uma nova oportunidade.</p>
         </header>
         <form onSubmit={handleSubmit} noValidate={Boolean(editJob)} className="space-y-8">
-          {editJob ? null : companyContext?.modo === "EMPRESA" ? <div className="space-y-2">
-            <Label htmlFor="gestor-responsavel">Gestor responsável</Label>
-            <select id="gestor-responsavel" className={fieldClass} value={responsibleSub} onChange={event => setResponsibleSub(event.target.value)}>
-              <option value="">Eu mesmo</option>
-              {companyContext.gestores.map(gestor => <option key={gestor.sub} value={gestor.sub}>{gestor.nome}</option>)}
-            </select>
-          </div> : <>          <fieldset className="space-y-3 rounded-lg border p-4">
-            <legend className="px-2 text-sm font-semibold">Participação na vaga</legend>
-            <p className="text-sm">Gestor · obrigatório</p>
-            <label htmlFor="incluir-recrutador" className="flex items-center gap-3 text-sm">
-              <Checkbox id="incluir-recrutador" checked={form.incluirRecrutador === true} onCheckedChange={(checked) => update("incluirRecrutador", checked === true)} />
-              Incluir Recrutador
-            </label>
-          </fieldset>
-</>}
+          {companyContext?.modo === "EMPRESA" ? <fieldset className="grid gap-4 rounded-lg border p-4 md:grid-cols-2">
+            <legend className="px-2 text-sm font-semibold">Responsáveis pela vaga</legend>
+            <div className="space-y-2"><Label htmlFor="gestor-responsavel">Hiring Manager</Label>
+              <select id="gestor-responsavel" required className={fieldClass} value={responsibleSub} onChange={event => setResponsibleSub(event.target.value)}>
+                <option value="" disabled>Selecione o Hiring Manager</option>
+                {companyContext.gestores.map(person => <option key={person.sub} value={person.sub}>{person.nome}</option>)}
+              </select>
+            </div>
+            <div className="space-y-2"><Label htmlFor="recrutador-responsavel">Recruiter</Label>
+              <select id="recrutador-responsavel" required className={fieldClass} value={recruiterSub} onChange={event => setRecruiterSub(event.target.value)}>
+                <option value="" disabled>Selecione o Recruiter</option>
+                {companyContext.recrutadores?.map(person => <option key={person.sub} value={person.sub}>{person.nome}</option>)}
+              </select>
+            </div>
+          </fieldset> : !editJob ? <fieldset className="space-y-3 rounded-lg border p-4">
+            <legend className="px-2 text-sm font-semibold">Participação na vaga</legend><p className="text-sm">Gestor · obrigatório</p>
+            <label htmlFor="incluir-recrutador" className="flex items-center gap-3 text-sm"><Checkbox id="incluir-recrutador" checked={form.incluirRecrutador === true} onCheckedChange={checked => update("incluirRecrutador", checked === true)} />Incluir Recrutador</label>
+          </fieldset> : null}
           <section className="grid gap-6 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="titulo">Titulo da vaga</Label>

@@ -6,7 +6,8 @@ export type CompanyContext = {
   modo: "LEGADO" | "EMPRESA"
   empresa: { id: string; nome: string } | null
   papel: "GESTOR" | "RECRUTADOR" | null
-  permissoes: { operarVagas: boolean }
+  permissoes: { operarVagas: boolean; criarVagas?: boolean; acessarVagas?: boolean }
+  recrutadores?: Array<{ sub: string; nome: string }>
   gestores: Array<{ sub: string; nome: string }>
 }
 
@@ -29,6 +30,6 @@ export function CompanyAccessBoundary({ children }: { children: ReactNode }) {
   }, [])
   if (error) return <div className="space-y-4 p-8"><p role="alert">{error}</p><div className="flex gap-4"><button type="button" onClick={() => window.location.reload()} className="text-orange-700 underline">Tentar novamente</button><a href="/api/auth/logout" className="text-orange-700 underline">Sair</a></div></div>
   if (!context) return <p role="status" className="p-8">Carregando acesso da empresa...</p>
-  if (!context.permissoes.operarVagas) return <div className="p-8"><p role="alert">Seu perfil não possui acesso às vagas e candidaturas da empresa.</p><a href="/api/auth/logout" className="mt-4 inline-block text-orange-700 underline">Sair</a></div>
+  if (!(context.permissoes.acessarVagas ?? context.permissoes.operarVagas)) return <div className="p-8"><p role="alert">Seu perfil não possui acesso às vagas e candidaturas da empresa.</p><a href="/api/auth/logout" className="mt-4 inline-block text-orange-700 underline">Sair</a></div>
   return <Context.Provider value={context}>{children}</Context.Provider>
 }

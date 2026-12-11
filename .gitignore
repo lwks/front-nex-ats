@@ -46,7 +46,8 @@ next-env.d.ts
 /playwright-report-production/
 /production-e2e-reports/
 /e2e-reports/
-/e2e
+/e2e/*
+!/e2e/ats-header-menu.spec.ts
 
 # Local harness test artifacts
 playwright-harness-report/

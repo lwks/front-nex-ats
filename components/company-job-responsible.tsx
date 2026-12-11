@@ -1,42 +1,45 @@
 "use client"
-
 import Link from "next/link"
-import { useState } from "react"
-import { useCompanyContext } from "@/components/company-access-boundary"
-
-export function CompanyJobResponsible({ job, onChanged }: { onChanged?: (job: Record<string, unknown>) => void; job: { jobGuid?: string; responsibleSub?: string; responsibleName?: string; permissions?: { editar?: boolean; trocarResponsavel?: boolean } } }) {
-  const context = useCompanyContext()
-  const [responsible, setResponsible] = useState(job.responsibleSub ?? "")
-  const [savedName, setSavedName] = useState(job.responsibleName)
-  const [message, setMessage] = useState("")
-  const [saving, setSaving] = useState(false)
-  async function save() {
-    setSaving(true)
-    setMessage("")
+import { useEffect, useState } from "react"
+type Person = { nome: string | null }
+type Event = { versao: number; autor_nome: string; data: string; anterior: { hiringManager: Person; recruiter: Person }; novo: { hiringManager: Person; recruiter: Person } }
+export function CompanyJobResponsible({ job }: { onChanged?: (job: Record<string, unknown>) => void; job: { jobGuid?: string; responsibleSub?: string; responsibleName?: string; recruiterName?: string; permissions?: { editar?: boolean; trocarResponsavel?: boolean } } }) {
+  const [events, setEvents] = useState<Event[]>([])
+  const [cursor, setCursor] = useState<number | null>(null)
+  const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(`/api/jobs/${encodeURIComponent(job.jobGuid ?? "")}/responsaveis/historico`, { cache: "no-store", signal: controller.signal })
+      .then(async response => { const payload = await response.json(); if (!response.ok) throw new Error(payload.message || "Falha ao consultar histórico."); setEvents(payload.data.items); setCursor(payload.data.nextCursor) })
+      .catch(error => { if (!controller.signal.aborted) setError(error.message) })
+    return () => controller.abort()
+  }, [job.jobGuid])
+  async function more() {
+    setLoading(true); setError("")
     try {
-      const response = await fetch(`/api/jobs/${encodeURIComponent(job.jobGuid ?? "")}/responsavel`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gestor_responsavel_sub: responsible }),
-      })
+      const response = await fetch(`/api/jobs/${encodeURIComponent(job.jobGuid ?? "")}/responsaveis/historico?before=${cursor}`, { cache: "no-store" })
       const payload = await response.json()
-      if (!response.ok) throw new Error(payload.message || "Não foi possível trocar o responsável.")
-      onChanged?.(payload.data)
-      setSavedName(payload.data.gestor_responsavel_nome ?? context?.gestores.find(gestor => gestor.sub === responsible)?.nome)
-      setMessage("Responsável atualizado.")
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Falha ao atualizar responsável.") }
-    finally { setSaving(false) }
+      if (!response.ok) throw new Error(payload.message || "Falha ao consultar histórico.")
+      setEvents(previous => [...previous, ...payload.data.items]); setCursor(payload.data.nextCursor)
+    } catch (error) { setError(error instanceof Error ? error.message : "Falha ao consultar histórico.") }
+    finally { setLoading(false) }
   }
-  return <div className="mb-4 flex flex-wrap items-center gap-3">
-    {savedName ? <p className="text-sm">Gestor responsável · {savedName}</p> : null}
-    {job.permissions?.editar ? <Link href={`/empresa/vagas/${encodeURIComponent(job.jobGuid ?? "")}/editar`} className="text-sm font-semibold text-orange-700 underline">Editar vaga</Link> : null}
-    {job.permissions?.trocarResponsavel && context ? <>
-      <label htmlFor="trocar-responsavel" className="text-sm">Gestor responsável</label>
-      <select id="trocar-responsavel" value={responsible} onChange={event => setResponsible(event.target.value)} disabled={saving} className="rounded border px-3 py-2 text-sm">
-        <option value="" disabled>Selecione um Gestor</option>
-        {context.gestores.map(gestor => <option key={gestor.sub} value={gestor.sub}>{gestor.nome}</option>)}
-      </select>
-      <button type="button" disabled={saving || !responsible} onClick={save} className="rounded bg-orange-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Salvando..." : "Trocar responsável"}</button>
-    </> : null}
-    {message ? <p role="status" className="text-sm">{message}</p> : null}
-  </div>
+  return <details className="mb-4 rounded-lg border border-gray-200 bg-white p-4">
+    <summary className="cursor-pointer text-sm font-semibold">Informações da vaga</summary>
+    <div className="mt-3 space-y-2 text-sm">
+      <p><strong>Hiring Manager:</strong> {job.responsibleName || "Responsável original da vaga"}</p>
+      <p><strong>Recruiter:</strong> {job.recruiterName || "Não atribuído"}</p>
+      {job.permissions?.editar ? <Link href={`/empresa/vagas/${encodeURIComponent(job.jobGuid ?? "")}/editar`} className="inline-block font-semibold text-orange-700 underline">Editar vaga</Link> : null}
+      <h3 className="pt-3 font-semibold">Histórico de responsáveis</h3>
+      {!events.length && !error ? <p>Nenhuma troca registrada.</p> : null}
+      {events.map(event => <div key={event.versao} className="border-t py-2">
+        <p>{new Date(event.data).toLocaleString("pt-BR")} · {event.autor_nome}</p>
+        <p>Hiring Manager: {event.anterior.hiringManager.nome || "Não informado"} → {event.novo.hiringManager.nome}</p>
+        <p>Recruiter: {event.anterior.recruiter.nome || "Não atribuído"} → {event.novo.recruiter.nome}</p>
+      </div>)}
+      {error ? <p role="alert">{error}</p> : null}
+      {cursor ? <button type="button" disabled={loading} onClick={() => void more()} className="text-orange-700 underline">{loading ? "Carregando..." : "Ver mais trocas"}</button> : null}
+    </div>
+  </details>
 }

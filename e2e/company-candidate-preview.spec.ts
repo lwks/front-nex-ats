@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/empresa/contexto', route => route.fulfill({ json: { data: {
+    modo: 'LEGADO', empresa: null, papel: null, permissoes: { operarVagas: true }, gestores: [],
+  } } }))
+})
+
 test('previews PDF, explains Word and navigates only the selected vacancy in board order', async ({ page }) => {
   const job = 'synthetic-preview-job'
   const candidates = [

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { API_BASE_URL, CANDIDATES_API_URL, CANDIDATES_BY_JOB_GUIDS_API_URL } from '@/config'
+import { API_BASE_URL, CANDIDATES_BY_JOB_GUIDS_API_URL } from '@/config'
 import { authorizeApiAccountType } from '@/lib/auth/require-api-account-type'
 
 export const dynamic = 'force-dynamic'
@@ -45,25 +45,15 @@ export async function POST(request: Request, context: Context) {
   }
   try {
     const { id } = await context.params
-    // Candidate GET independently verifies the company's ownership. Never accept an email from the browser.
-    const candidateResponse = await fetch(`${CANDIDATES_API_URL}/${encodeURIComponent(body.candidateId)}`, {
-      headers: { Authorization: `Bearer ${auth.accessToken}` }, cache: 'no-store',
-    })
-    if (!candidateResponse.ok) return json({ message: 'Candidatura indisponível para esta empresa.' }, candidateResponse.status)
-    const { data: candidate } = await candidateResponse.json()
-    if (!candidate || candidate.guid_vaga !== id) return json({ message: 'O candidato não pertence a esta vaga.' }, 403)
-    if ((candidate.ciclo ?? 1) !== (body.ciclo ?? 1)) return json({ message: 'A candidatura não pertence ao ciclo selecionado.' }, 409)
-    const serviceToken = process.env.EMAIL_SERVICE_TOKEN
-    if (!serviceToken) return json({ message: 'O serviço de e-mail ainda não está configurado neste servidor.' }, 503)
-    const to = value(candidate.contato, candidate.email, candidate.cd_email)
-    if (!to) return json({ data: { status: 'skipped', message: 'Candidato sem e-mail.' } })
     try {
-      const response = await fetch(`${API_BASE_URL}/emails`, {
-        method: 'POST', headers: { Authorization: `Bearer ${serviceToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to, subject: body.subject.trim(), text: body.text.trim() }),
+      const response = await fetch(`${API_BASE_URL}/jobs/${encodeURIComponent(id)}/notifications`, {
+        method: 'POST', headers: { Authorization: `Bearer ${auth.accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ candidateId: body.candidateId, ciclo: body.ciclo ?? 1, subject: body.subject.trim(), text: body.text.trim() }),
         cache: 'no-store', signal: AbortSignal.timeout(25000),
       })
       const payload = await response.json().catch(() => null)
+      if (response.ok && payload?.data?.status === 'skipped') return json(payload)
+      if ([400, 401, 403, 404, 409, 503].includes(response.status)) return json({ message: payload?.message || 'Envio não autorizado ou indisponível.' }, response.status)
       if (response.status === 202 && payload?.data?.status === 'accepted') return json({ data: { status: 'accepted', message: 'Aceito pelo serviço de e-mail.' } })
       if (response.ok || (response.status >= 500 && response.status !== 503)) return json({ data: { status: 'unknown', message: 'Aceite incerto. Confira os registros da Brevo antes de reenviar.' } })
       return json({ data: { status: 'failed', message: 'O serviço não aceitou o envio. Verifique a configuração ou a mensagem.' } })
