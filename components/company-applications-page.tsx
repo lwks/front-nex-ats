@@ -1,4 +1,5 @@
 "use client"
+import { useCompanyContext } from "@/components/company-access-boundary"
 
 import { CompanyJobResponsible } from "@/components/company-job-responsible"
 import { CandidateNoteConflictError } from "@/services/candidate-notes-service"
@@ -45,8 +46,9 @@ export type CompanyApplicationsJob = JobCard & {
   ownerSub?: string
   responsibleSub?: string
   responsibleName?: string
+  recruiterName?: string
   companyId?: string
-  permissions?: { editar?: boolean; encerrar?: boolean; reabrir?: boolean; excluir?: boolean; trocarResponsavel?: boolean; baixarCv?: boolean; operarPipeline?: boolean }
+  permissions?: { editar?: boolean; encerrar?: boolean; reabrir?: boolean; excluir?: boolean; trocarResponsavel?: boolean; baixarCv?: boolean; operarPipeline?: boolean; enviarEmail?: boolean }
   team: string
   createdBy: string
   createdAt: string
@@ -237,6 +239,7 @@ export function normalizeCompanyJob(item: ApiJob, index: number): CompanyApplica
     companyId: pickString(item.empresa_id),
     responsibleSub: pickString(item.gestor_responsavel_sub),
     responsibleName: pickString(item.gestor_responsavel_nome),
+    recruiterName: pickString(item.recrutador_responsavel_nome),
     permissions: item.permissoes as CompanyApplicationsJob["permissions"],
     jobGuid,
     title,
@@ -398,6 +401,7 @@ export function CompanyApplicationsView({
   onCloseReasonChange = () => undefined,
   closeJobFeedback = null,
 }: CompanyApplicationsViewProps) {
+  const context = useCompanyContext()
   const hasJobs = jobs.length > 0
   const hasSearchResults = filteredJobs.length > 0
 
@@ -439,7 +443,7 @@ export function CompanyApplicationsView({
               value={currentJob ? 1 : 0}
               helper={currentJob?.title ?? "Aguardando vaga disponivel"}
             />
-            <div className="flex flex-col justify-between rounded-lg border-2 border-[#FF6B00] bg-orange-50 p-5 shadow-sm">
+            {context?.permissoes.criarVagas !== false ? <div className="flex flex-col justify-between rounded-lg border-2 border-[#FF6B00] bg-orange-50 p-5 shadow-sm">
               <div>
                 <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#FF6B00] text-white">
                   <Plus className="size-5" />
@@ -453,7 +457,7 @@ export function CompanyApplicationsView({
               >
                 Nova vaga
               </Link>
-            </div>
+            </div> : null}
           </section>
 
           <section className="rounded-lg border-2 border-gray-200 bg-white p-4 shadow-sm">
@@ -847,7 +851,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
   }, [hydratedSelectedCandidate?.id])
 
   const handleSaveCandidateNote = async () => {
-    if (!hydratedSelectedCandidate || hydratedSelectedCandidate.somenteLeitura || currentJob?.status === 'Encerrada') {
+    if (!hydratedSelectedCandidate || currentJob?.permissions?.operarPipeline === false || hydratedSelectedCandidate.somenteLeitura || currentJob?.status === 'Encerrada') {
       return
     }
 
@@ -927,7 +931,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
   }
 
   const handleCandidateStatusChange = async (application: Application, status: ApplicationStatus, sourceStatus?: ApplicationStatus) => {
-    if (currentJob?.status === 'Encerrada' || application.somenteLeitura) throw new Error('Esta candidatura está disponível somente para consulta.')
+    if (currentJob?.permissions?.operarPipeline === false || currentJob?.status === 'Encerrada' || application.somenteLeitura) throw new Error('Esta candidatura está disponível somente para consulta.')
     if (!application.recordId) {
       throw new Error("Nao foi possivel identificar o candidato para atualizar a etapa.")
     }
@@ -954,7 +958,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
 
   const currentStageIndex = boardColumns.findIndex(column => column.id === hydratedSelectedCandidate?.status)
   const nextStage = currentStageIndex >= 0 && currentStageIndex < boardColumns.findIndex(column => column.id === "contratado") ? boardColumns[currentStageIndex + 1] : undefined
-  const canAdvanceCandidate = Boolean(nextStage && currentJob?.status !== "Encerrada" && !hydratedSelectedCandidate?.somenteLeitura)
+  const canAdvanceCandidate = Boolean(nextStage && currentJob?.permissions?.operarPipeline !== false && currentJob?.status !== "Encerrada" && !hydratedSelectedCandidate?.somenteLeitura)
 
   const handleAdvanceCandidate = async () => {
     if (!canAdvanceCandidate || !hydratedSelectedCandidate || !nextStage || advancingCandidateRef.current) return
@@ -980,7 +984,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
       key={`${currentJob.jobGuid}-${currentJob.status}-${currentJob.cycle}`}
       guidVaga={currentJob.jobGuid ?? ""}
       colunas={boardColumns}
-      draggable={currentJob.status !== "Encerrada"}
+      draggable={currentJob.status !== "Encerrada" && currentJob.permissions?.operarPipeline !== false}
       applicationOverrides={candidateOverrides}
       onStatusChange={currentJob.status === "Encerrada" || currentJob.permissions?.operarPipeline === false ? undefined : handleCandidateStatusChange}
       onApplicationSelect={(application, candidates) => { setCandidateSequence(candidates); setSelectedCandidate(application) }}
@@ -1039,7 +1043,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
                 <p className="text-sm text-gray-600">{fallback(hydratedSelectedCandidate.cargo)}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => { if (currentJob?.jobGuid) setNotificationTarget({ jobId: currentJob.jobGuid, jobTitle: currentJob.title, cycle: hydratedSelectedCandidate.ciclo ?? 1, candidateId: hydratedSelectedCandidate.recordId ?? hydratedSelectedCandidate.id, close: false }) }} className="rounded-lg border-2 border-orange-300 px-3 py-1 text-xs font-semibold">Enviar e-mail</button>
+                <button type="button" disabled={currentJob?.permissions?.enviarEmail === false} onClick={() => { if (currentJob?.jobGuid && currentJob.permissions?.enviarEmail !== false) setNotificationTarget({ jobId: currentJob.jobGuid, jobTitle: currentJob.title, cycle: hydratedSelectedCandidate.ciclo ?? 1, candidateId: hydratedSelectedCandidate.recordId ?? hydratedSelectedCandidate.id, close: false }) }} className="rounded-lg border-2 border-orange-300 px-3 py-1 text-xs font-semibold">Enviar e-mail</button>
               <button type="button" disabled={!nextCandidate || isSavingCandidateNote || isAdvancingCandidate} onClick={() => { if (nextCandidate) setSelectedCandidate(nextCandidate) }} className="rounded-lg border-2 border-gray-300 px-3 py-1 text-xs font-semibold disabled:opacity-50">Próximo candidato</button>
               <button
                 type="button"
@@ -1195,7 +1199,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Anotacoes do recruiter</p>
                   <p className="mt-1 text-sm text-gray-600">
-                    {hydratedSelectedCandidate.somenteLeitura || currentJob?.status === 'Encerrada'
+                    {currentJob?.permissions?.operarPipeline === false || hydratedSelectedCandidate.somenteLeitura || currentJob?.status === 'Encerrada'
                       ? 'Anotação interna preservada neste ciclo. Disponível somente para consulta.'
                       : 'Esse texto fica vinculado ao candidato desta vaga e pode ser atualizado depois.'}
                   </p>
@@ -1210,7 +1214,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
               <textarea
                 value={candidateNotesDraft}
                 onChange={(event) => setCandidateNotesDraft(event.target.value)}
-                disabled={isAdvancingCandidate || currentJob?.status === "Encerrada" || hydratedSelectedCandidate.somenteLeitura}
+                disabled={currentJob?.permissions?.operarPipeline === false || isAdvancingCandidate || currentJob?.status === "Encerrada" || hydratedSelectedCandidate.somenteLeitura}
                 rows={5}
                 placeholder="Registre observacoes sobre entrevista, proximos passos, riscos ou destaque do perfil."
                 className="mt-4 w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-orange-100"
@@ -1230,7 +1234,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
               ) : null}
 
               <div className="mt-4 flex justify-end">
-                {currentJob?.status !== "Encerrada" && !hydratedSelectedCandidate.somenteLeitura ? <button
+                {currentJob?.permissions?.operarPipeline !== false && currentJob?.status !== "Encerrada" && !hydratedSelectedCandidate.somenteLeitura ? <button
                   type="button"
                   onClick={() => void handleSaveCandidateNote()}
                   disabled={(conflictingNote !== null && !reviewedConflict) || isSavingCandidateNote || isAdvancingCandidate}
