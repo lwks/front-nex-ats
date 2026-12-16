@@ -47,6 +47,8 @@ export type CompanyApplicationsJob = JobCard & {
   responsibleSub?: string
   responsibleName?: string
   recruiterName?: string
+  hasRecruiter?: boolean
+  responsibleVersion?: number
   companyId?: string
   permissions?: { editar?: boolean; encerrar?: boolean; reabrir?: boolean; excluir?: boolean; trocarResponsavel?: boolean; baixarCv?: boolean; operarPipeline?: boolean; enviarEmail?: boolean }
   team: string
@@ -240,6 +242,8 @@ export function normalizeCompanyJob(item: ApiJob, index: number): CompanyApplica
     responsibleSub: pickString(item.gestor_responsavel_sub),
     responsibleName: pickString(item.gestor_responsavel_nome),
     recruiterName: pickString(item.recrutador_responsavel_nome),
+    hasRecruiter: Boolean(pickString(item.recrutador_responsavel_sub)),
+    responsibleVersion: Number(item.versao_responsaveis ?? 0),
     permissions: item.permissoes as CompanyApplicationsJob["permissions"],
     jobGuid,
     title,
@@ -460,7 +464,8 @@ export function CompanyApplicationsView({
             </div> : null}
           </section>
 
-          <section className="rounded-lg border-2 border-gray-200 bg-white p-4 shadow-sm">
+          <div className="space-y-4">
+          <section className="min-w-0 rounded-lg border-2 border-gray-200 bg-white p-4 shadow-sm">
             <div className="grid gap-3">
               <div className="relative">
                 <label htmlFor="company-applications-search" className="mb-2 block text-sm font-semibold text-gray-700">
@@ -520,35 +525,15 @@ export function CompanyApplicationsView({
                         <p className="mt-1 text-base font-semibold text-black">{job.title}</p>
                         <span className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${job.status === "Encerrada" ? "bg-gray-100 text-gray-700" : "bg-green-50 text-green-700"}`}>{job.status}</span>
                         <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-gray-600">
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="size-3.5" />
-                            {job.location}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Briefcase className="size-3.5" />
-                            {job.workType}
-                          </span>
+                          <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{job.location}</span>
+                          <span className="inline-flex items-center gap-1"><Briefcase className="size-3.5" />{job.workType}</span>
                         </div>
                         <div className="mt-4 grid gap-2 text-xs text-gray-600 sm:grid-cols-2">
-                          <span>
-                            <strong className="text-gray-800">Time:</strong> {job.team}
-                          </span>
-                          <span>
-                            <strong className="text-gray-800">Criado por:</strong> {job.createdBy}
-                          </span>
-                          <span>
-                            <strong className="text-gray-800">Data:</strong> {job.createdAt}
-                          </span>
-                          <span>
-                            <strong className="text-gray-800">Salario:</strong> {job.salaryRange}
-                          </span>
+                          <span><strong>Time:</strong> {job.team}</span><span><strong>Criado por:</strong> {job.createdBy}</span>
+                          <span><strong>Data:</strong> {job.createdAt}</span><span><strong>Salário:</strong> {job.salaryRange}</span>
                         </div>
-                        <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-gray-600">
-                          {job.description}
-                        </p>
-                        <p className="mt-3 truncate text-xs font-medium text-gray-500">
-                          Relatorio: {job.reportUrl}
-                        </p>
+                        <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-gray-600">{job.description}</p>
+                        <p className="mt-3 truncate text-xs font-medium text-gray-500">Relatório: {job.reportUrl}</p>
                       </button>
                     )
                   })}
@@ -583,6 +568,29 @@ export function CompanyApplicationsView({
             ) : null}
           </section>
 
+          {currentJob && hasSearchResults ? (
+            <section className="min-w-0 rounded-lg border-2 border-gray-200 bg-white p-4 shadow-sm">
+              <CompanyJobResponsible key={`${currentJob.jobGuid}-${currentJob.responsibleVersion}`} job={currentJob} onChanged={onResponsibleChanged} />
+              <div className="mt-4">
+              {currentJob.status !== "Encerrada" ? (
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-gray-200 pb-4">
+                  <div className="min-w-60 flex-1">
+                    <label htmlFor="close-job-reason" className="mb-1 block text-sm font-semibold text-gray-700">Motivo do encerramento (opcional)</label>
+                    <input id="close-job-reason" maxLength={1000} value={closeReasonDraft} onChange={(event) => onCloseReasonChange(event.currentTarget.value)} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="Registre o motivo, se desejar" />
+                  </div>
+                  <button type="button" onClick={onCloseJob} disabled={isClosingJob || currentJob.permissions?.encerrar === false} className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{isClosingJob ? "Encerrando..." : "Encerrar vaga"}</button>
+                </div>
+              ) : (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-md bg-gray-50 p-4 text-sm text-gray-700"><div><strong>Vaga encerrada.</strong>{currentJob.closeReason ? <p className="mt-1">Motivo: {currentJob.closeReason}</p> : <p className="mt-1">Nenhum motivo informado.</p>}</div><button type="button" onClick={onReopenJob} disabled={currentJob.permissions?.reabrir === false} className="rounded-lg bg-orange-600 px-4 py-2 font-semibold text-white">Reabrir vaga</button></div>
+              )}
+              <p className="mb-3 text-sm text-slate-500">Ciclo atual: {currentJob.cycle ?? 1}</p>
+              {currentJob.status === "Encerrada" ? <p role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Esta vaga está encerrada. A movimentação de candidatos está bloqueada. Reabra para receber novas candidaturas. Participantes de ciclos anteriores permanecem somente para consulta.</p> : null}
+              {closeJobFeedback ? <p role="status" className="mb-3 text-sm text-slate-700">{closeJobFeedback}</p> : null}
+              </div>
+            </section>
+          ) : null}
+          </div>
+
           {jobsError ? (
             <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive">
               {jobsError}
@@ -603,21 +611,6 @@ export function CompanyApplicationsView({
 
           {currentJob && hasSearchResults ? (
             <section className="rounded-lg border-2 border-gray-200 bg-white p-4 shadow-sm">
-              <CompanyJobResponsible key={currentJob.jobGuid} job={currentJob} onChanged={onResponsibleChanged} />
-              {currentJob.status !== "Encerrada" ? (
-                <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-gray-200 pb-4">
-                  <div className="min-w-60 flex-1">
-                    <label htmlFor="close-job-reason" className="mb-1 block text-sm font-semibold text-gray-700">Motivo do encerramento (opcional)</label>
-                    <input id="close-job-reason" maxLength={1000} value={closeReasonDraft} onChange={(event) => onCloseReasonChange(event.currentTarget.value)} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" placeholder="Registre o motivo, se desejar" />
-                  </div>
-                  <button type="button" onClick={onCloseJob} disabled={isClosingJob || currentJob.permissions?.encerrar === false} className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{isClosingJob ? "Encerrando..." : "Encerrar vaga"}</button>
-                </div>
-              ) : (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-md bg-gray-50 p-4 text-sm text-gray-700"><div><strong>Vaga encerrada.</strong>{currentJob.closeReason ? <p className="mt-1">Motivo: {currentJob.closeReason}</p> : <p className="mt-1">Nenhum motivo informado.</p>}</div><button type="button" onClick={onReopenJob} disabled={currentJob.permissions?.reabrir === false} className="rounded-lg bg-orange-600 px-4 py-2 font-semibold text-white">Reabrir vaga</button></div>
-              )}
-              <p className="mb-3 text-sm text-slate-500">Ciclo atual: {currentJob.cycle ?? 1}</p>
-              {currentJob.status === "Encerrada" ? <p role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Esta vaga está encerrada. A movimentação de candidatos está bloqueada. Reabra para receber novas candidaturas. Participantes de ciclos anteriores permanecem somente para consulta.</p> : null}
-              {closeJobFeedback ? <p role="status" className="mb-3 text-sm text-slate-700">{closeJobFeedback}</p> : null}
               {board}
               <CompanyJobHistory key={`history-${currentJob.jobGuid}-${currentJob.status}-${currentJob.cycle}`} jobGuid={currentJob.jobGuid ?? ''} />
             </section>

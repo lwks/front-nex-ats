@@ -48,6 +48,7 @@ next-env.d.ts
 /e2e-reports/
 /e2e/*
 !/e2e/ats-header-menu.spec.ts
+!/e2e/company-closure-validation.spec.ts
 
 # Local harness test artifacts
 playwright-harness-report/
