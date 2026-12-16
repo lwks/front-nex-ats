@@ -4,6 +4,7 @@ import { GET as contextGet } from "@/app/api/empresa/contexto/route"
 import { GET as privateGet } from "@/app/api/jobs/mine/[id]/route"
 import { PATCH } from "@/app/api/jobs/[id]/responsavel/route"
 import { PUT } from "@/app/api/jobs/[id]/route"
+import { GET as optionsGet } from "@/app/api/jobs/[id]/responsaveis/opcoes/route"
 
 vi.mock("@/lib/auth/require-api-account-type", () => ({ authorizeApiAccountType: vi.fn() }))
 const auth = vi.mocked(authorizeApiAccountType)
@@ -32,6 +33,26 @@ describe("company private proxies", () => {
     expect((await privateGet(new Request("http://localhost"), params)).status).toBe(403)
     expect((await PATCH(new Request("http://localhost"), params)).status).toBe(403)
     expect((await PUT(new Request("http://localhost"), params)).status).toBe(403)
+    expect((await optionsGet(new Request("http://localhost"), params)).status).toBe(403)
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+  it("preserves minimal confirmation for both update operations", async () => {
+    auth.mockResolvedValue({ ok: true, accessToken: "test-token" })
+    const confirmation = { data: { saved: true, accessLost: true } }
+    const fetchMock = vi.fn().mockImplementation(async () => Response.json(confirmation))
+    vi.stubGlobal("fetch", fetchMock)
+    const body = JSON.stringify({ recrutador_responsavel_sub: "recruiter-b", versao_responsaveis: 0 })
+    expect(await (await PUT(new Request("http://localhost", { method: "PUT", body }), params)).json()).toEqual(confirmation)
+    expect(await (await PATCH(new Request("http://localhost", { method: "PATCH", body }), params)).json()).toEqual(confirmation)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+  it("requests responsible options only for the selected authenticated vacancy", async () => {
+    auth.mockResolvedValue({ ok: true, accessToken: "test-token" })
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ data: { gestores: [], recrutadores: [] } }))
+    vi.stubGlobal("fetch", fetchMock)
+    const response = await optionsGet(new Request("http://localhost"), params)
+    expect(response.status).toBe(200)
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/job-example\/responsaveis\/opcoes$/)
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store")
   })
 })

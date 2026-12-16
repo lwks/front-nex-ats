@@ -87,6 +87,21 @@ type ToastState = { type: "success" | "error"; message: string } | null
 export function JobForm({ editJob }: { editJob?: Record<string, unknown> }) {
   const router = useRouter()
   const companyContext = useCompanyContext()
+  const [jobOptions, setJobOptions] = useState<{ gestores: Array<{ sub: string; nome: string }>; recrutadores: Array<{ sub: string; nome: string }> } | null>(null)
+  const [optionsError, setOptionsError] = useState("")
+  const [saved, setSaved] = useState(false)
+  useEffect(() => {
+    if (!editJob || companyContext?.modo !== "EMPRESA") return
+    const controller = new AbortController()
+    fetch(`/api/jobs/${encodeURIComponent(String(editJob.guid_id ?? editJob.id))}/responsaveis/opcoes`, { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        const payload = await response.json()
+        if (!response.ok) throw new Error(payload.message || "Não foi possível carregar os responsáveis.")
+        setJobOptions(payload.data)
+      }).catch(error => { if (!controller.signal.aborted) setOptionsError(error.message) })
+    return () => controller.abort()
+  }, [editJob, companyContext?.modo])
+  const responsibleOptions = editJob ? jobOptions : companyContext
   const [responsibleSub, setResponsibleSub] = useState(String(editJob?.gestor_responsavel_sub ?? ""))
   const [recruiterSub, setRecruiterSub] = useState(String(editJob?.recrutador_responsavel_sub ?? ""))
   const [form, setForm] = useState<JobFormState>(() => editJob ? jobToForm(editJob) : createDefaultFormState())
@@ -153,7 +168,13 @@ export function JobForm({ editJob }: { editJob?: Record<string, unknown> }) {
         } catch { /* The default message covers empty and non-JSON responses. */ }
         throw new Error(message)
       }
-      if (!editJob) setForm(createDefaultFormState())
+      if (editJob) {
+        setSaved(true)
+        router.replace("/empresa/candidaturas")
+        router.refresh()
+        return
+      }
+      setForm(createDefaultFormState())
       setToast({ type: "success", message: editJob ? "Vaga atualizada com sucesso." : "Vaga criada com sucesso." })
       setTimeout(() => router.push("/empresa/candidaturas"), 1200)
     } catch (submitError) {
@@ -175,6 +196,9 @@ export function JobForm({ editJob }: { editJob?: Record<string, unknown> }) {
 
   const fieldClass = "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
 
+  if (saved) return <p role="status" className="p-8">Vaga atualizada com sucesso.</p>
+  if (editJob && optionsError) return <p role="alert" className="p-8">{optionsError}</p>
+  if (editJob && companyContext?.modo === "EMPRESA" && !jobOptions) return <p role="status" className="p-8">Carregando responsáveis...</p>
   if (!editJob && companyContext?.permissoes.criarVagas === false) return <p role="alert" className="p-8">Somente Hiring Managers podem criar vagas.</p>
   return (
     <div className="bg-background px-4 py-12">
@@ -192,13 +216,13 @@ export function JobForm({ editJob }: { editJob?: Record<string, unknown> }) {
             <div className="space-y-2"><Label htmlFor="gestor-responsavel">Hiring Manager</Label>
               <select id="gestor-responsavel" required className={fieldClass} value={responsibleSub} onChange={event => setResponsibleSub(event.target.value)}>
                 <option value="" disabled>Selecione o Hiring Manager</option>
-                {companyContext.gestores.map(person => <option key={person.sub} value={person.sub}>{person.nome}</option>)}
+                {responsibleOptions?.gestores.map(person => <option key={person.sub} value={person.sub}>{person.nome}</option>)}
               </select>
             </div>
             <div className="space-y-2"><Label htmlFor="recrutador-responsavel">Recruiter</Label>
               <select id="recrutador-responsavel" required className={fieldClass} value={recruiterSub} onChange={event => setRecruiterSub(event.target.value)}>
                 <option value="" disabled>Selecione o Recruiter</option>
-                {companyContext.recrutadores?.map(person => <option key={person.sub} value={person.sub}>{person.nome}</option>)}
+                {responsibleOptions?.recrutadores?.map(person => <option key={person.sub} value={person.sub}>{person.nome}</option>)}
               </select>
             </div>
           </fieldset> : !editJob ? <fieldset className="space-y-3 rounded-lg border p-4">
