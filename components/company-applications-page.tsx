@@ -1,4 +1,5 @@
 "use client"
+import { hardcodedAreaOptions } from "@/services/areas-service"
 import { useCompanyContext } from "@/components/company-access-boundary"
 
 import { CompanyJobResponsible } from "@/components/company-job-responsible"
@@ -47,6 +48,9 @@ export type CompanyApplicationsJob = JobCard & {
   responsibleSub?: string
   responsibleName?: string
   recruiterName?: string
+  recruiterSub?: string
+  areas: string[]
+  teams: string[]
   hasRecruiter?: boolean
   responsibleVersion?: number
   companyId?: string
@@ -67,6 +71,9 @@ export type CompanyApplicationsViewProps = {
   filteredJobs: CompanyApplicationsJob[]
   visibleJobs: CompanyApplicationsJob[]
   searchQuery: string
+  filters: Record<string, string>
+  onFilterChange: (key: string, value: string) => void
+  onClearFilters: () => void
   selectedJobGuid: string
   currentPage: number
   pageCount: number
@@ -242,6 +249,9 @@ export function normalizeCompanyJob(item: ApiJob, index: number): CompanyApplica
     responsibleSub: pickString(item.gestor_responsavel_sub),
     responsibleName: pickString(item.gestor_responsavel_nome),
     recruiterName: pickString(item.recrutador_responsavel_nome),
+    recruiterSub: pickString(item.recrutador_responsavel_sub),
+    areas: pickStringArray(item.area),
+    teams: pickStringArray(item.time, item.team),
     hasRecruiter: Boolean(pickString(item.recrutador_responsavel_sub)),
     responsibleVersion: Number(item.versao_responsaveis ?? 0),
     permissions: item.permissoes as CompanyApplicationsJob["permissions"],
@@ -318,6 +328,13 @@ export function resolveSelectedCompanyJobGuid(
   return jobs[0]?.jobGuid ?? ""
 }
 
+export function filterCompanyJobs(jobs: CompanyApplicationsJob[], filters: Record<string, string>) {
+  return jobs.filter(job => (!filters.area || job.areas.includes(filters.area)) &&
+    (!filters.team || job.teams.includes(filters.team)) &&
+    (!filters.manager || job.responsibleSub === filters.manager) &&
+    (!filters.recruiter || job.recruiterSub === filters.recruiter))
+}
+
 export function deriveCompanyApplicationsState(
   jobs: CompanyApplicationsJob[],
   searchQuery: string,
@@ -342,6 +359,7 @@ export function deriveCompanyApplicationsState(
 export function getCompanyApplicationsCandidateHelperText(
   status: CandidateCountState["status"],
   searchQuery: string,
+  hasFilters = false,
 ) {
   if (status === "loading") {
     return "Atualizando contagem..."
@@ -351,7 +369,7 @@ export function getCompanyApplicationsCandidateHelperText(
     return "Contagem indisponivel"
   }
 
-  return searchQuery.trim() ? "Candidatos nas vagas filtradas" : "Candidatos nas vagas listadas"
+  return searchQuery.trim() || hasFilters ? "Candidatos nas vagas filtradas" : "Candidatos nas vagas listadas"
 }
 
 function MetricCard({
@@ -383,6 +401,9 @@ export function CompanyApplicationsView({
   filteredJobs,
   visibleJobs,
   searchQuery,
+  filters,
+  onFilterChange,
+  onClearFilters,
   selectedJobGuid,
   currentPage,
   pageCount,
@@ -433,13 +454,13 @@ export function CompanyApplicationsView({
               icon={Users}
               label="Candidatos"
               value={filteredCandidateTotal}
-              helper={getCompanyApplicationsCandidateHelperText(candidateCounts.status, searchQuery)}
+              helper={getCompanyApplicationsCandidateHelperText(candidateCounts.status, searchQuery, Object.values(filters).some(Boolean))}
             />
             <MetricCard
               icon={Briefcase}
               label="Vagas abertas"
-              value={jobs.filter((job) => job.status !== "Encerrada").length}
-              helper="Oportunidades carregadas"
+              value={filteredJobs.filter((job) => job.status !== "Encerrada").length}
+              helper="Vagas nos resultados"
             />
             <MetricCard
               icon={Briefcase}
@@ -483,6 +504,19 @@ export function CompanyApplicationsView({
                   disabled={!hasJobs && isLoadingJobs}
                 />
               </div>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {([['area', 'Área'], ['team', 'Time'], ['manager', 'Hiring Manager'], ['recruiter', 'Recruiter']] as const).map(([key, label]) => {
+                  const options = new Map<string, string>()
+                  jobs.forEach(job => {
+                    if (key === 'area') job.areas.forEach(value => options.set(value, hardcodedAreaOptions.find(area => area.value === value)?.label ?? value))
+                    if (key === 'team') job.teams.forEach(value => options.set(value, value))
+                    if (key === 'manager' && job.responsibleSub) options.set(job.responsibleSub, job.responsibleName || 'Nome indisponível')
+                    if (key === 'recruiter' && job.recruiterSub) options.set(job.recruiterSub, job.recruiterName || 'Nome indisponível')
+                  })
+                  return <label key={key} className="block text-sm font-semibold text-gray-700">{label}<select value={filters[key]} onChange={event => onFilterChange(key, event.target.value)} className="mt-2 w-full rounded-lg border-2 border-gray-200 bg-white p-2 font-normal"><option value="">Todos</option>{Array.from(options).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')).map(([value, name]) => <option key={value} value={value}>{name}{(key === 'manager' || key === 'recruiter') && Array.from(options.values()).filter(item => item === name).length > 1 ? ` (${value})` : ''}</option>)}</select></label>
+                })}
+              </div>
+              <button type="button" onClick={onClearFilters} className="w-fit text-sm font-semibold text-orange-700 underline">Limpar busca e filtros</button>
               <div className="flex flex-wrap gap-2" aria-label="Filtrar vagas por situação">
                 {([ ["open", "Abertas"], ["closed", "Encerradas"], ["all", "Todas"] ] as const).map(([value, label]) => (
                   <button key={value} type="button" aria-pressed={jobStatusFilter === value}
@@ -498,7 +532,7 @@ export function CompanyApplicationsView({
               <p className="mt-3 text-sm font-medium text-gray-600">Carregando vagas...</p>
             ) : null}
 
-            {!isLoadingJobs && searchQuery.trim() ? (
+            {!isLoadingJobs && hasJobs ? (
               <p className="mt-3 text-sm font-medium text-gray-600">
                 {filteredJobs.length} vaga{filteredJobs.length === 1 ? "" : "s"} encontrada{filteredJobs.length === 1 ? "" : "s"}.
               </p>
@@ -605,7 +639,7 @@ export function CompanyApplicationsView({
 
           {!jobsError && hasJobs && !hasSearchResults ? (
             <div className="rounded-lg border-2 border-dashed border-gray-200 bg-white p-10 text-center text-sm text-gray-600">
-              Nenhuma vaga encontrada para a busca informada.
+              Nenhuma vaga encontrada para os filtros selecionados.
             </div>
           ) : null}
 
@@ -629,6 +663,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
   const [selectedCandidate, setSelectedCandidate] = useState<Application | null>(null)
   const [selectedJobGuid, setSelectedJobGuid] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
+  const [filters, setFilters] = useState<Record<string, string>>({ area: "", team: "", manager: "", recruiter: "" })
   const [currentPage, setCurrentPage] = useState(1)
   const [jobs, setJobs] = useState<CompanyApplicationsJob[]>([])
   const [isLoadingJobs, setIsLoadingJobs] = useState(false)
@@ -742,9 +777,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
     }
   }, [jobs])
 
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [searchQuery])
+
 
   const {
     filteredJobs,
@@ -756,16 +789,27 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
   } = useMemo(
     () =>
       deriveCompanyApplicationsState(
-        filteredByStatusJobs,
+        filterCompanyJobs(filteredByStatusJobs, filters),
         searchQuery,
         selectedJobGuid,
         candidateCounts.byJobId,
         currentPage,
       ),
-    [filteredByStatusJobs, searchQuery, selectedJobGuid, candidateCounts.byJobId, currentPage],
+    [filteredByStatusJobs, searchQuery, selectedJobGuid, candidateCounts.byJobId, currentPage, filters],
   )
 
   useEffect(() => {
+    const index = filteredJobs.findIndex(job => job.jobGuid === resolvedSelectedJobGuid)
+    setCurrentPage(index < 0 ? 1 : Math.floor(index / COMPANY_APPLICATIONS_PAGE_SIZE) + 1)
+  // Recalculate only when filter criteria change, preserving manual pagination.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, filters, jobStatusFilter])
+
+  useEffect(() => {
+    if (resolvedSelectedJobGuid !== selectedJobGuid) {
+      setSelectedCandidate(null)
+      setCandidateSequence([])
+    }
     if (resolvedSelectedJobGuid !== selectedJobGuid) {
       setSelectedJobGuid(resolvedSelectedJobGuid)
     }
@@ -992,6 +1036,9 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
         filteredJobs={filteredJobs}
         visibleJobs={visibleJobs}
         searchQuery={searchQuery}
+        filters={filters}
+        onFilterChange={(key, value) => setFilters(previous => ({ ...previous, [key]: value }))}
+        onClearFilters={() => { setSearchQuery(""); setFilters({ area: "", team: "", manager: "", recruiter: "" }) }}
         selectedJobGuid={resolvedSelectedJobGuid}
         currentPage={resolvedCurrentPage}
         pageCount={pageCount}
