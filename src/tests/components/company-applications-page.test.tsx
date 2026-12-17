@@ -6,6 +6,8 @@ import {
   COMPANY_APPLICATIONS_PAGE_SIZE,
   CompanyApplicationsView,
   deriveCompanyApplicationsState,
+  filterCompanyJobs,
+  getCompanyApplicationsCandidateHelperText,
   normalizeCompanyJob,
   type CompanyApplicationsJob,
 } from "@/components/company-applications-page"
@@ -25,6 +27,8 @@ function createJob(id: string, title = `Vaga ${id}`): CompanyApplicationsJob {
     applyHref: `/candidaturas?vagaGuid=${id}-guid`,
     isExternal: false,
     companyDetails: {},
+    areas: [],
+    teams: ["Produto"],
     team: "Produto",
     createdBy: "Recruiter 1",
     createdAt: "2026-07-29",
@@ -32,6 +36,33 @@ function createJob(id: string, title = `Vaga ${id}`): CompanyApplicationsJob {
     reportUrl: "https://report.example.com",
   }
 }
+
+describe("company job filters", () => {
+  it("identifies candidate counts filtered by a selector", () => {
+    expect(getCompanyApplicationsCandidateHelperText("ready", "", true)).toBe("Candidatos nas vagas filtradas")
+    expect(getCompanyApplicationsCandidateHelperText("error", "", true)).toBe("Contagem indisponivel")
+  })
+  it("preserves a matching selection across pages and replaces an excluded selection", () => {
+    const jobs = Array.from({ length: 7 }, (_, index) => ({ ...createJob(String(index)), areas: [index === 6 ? "4" : "3"] }))
+    const retained = deriveCompanyApplicationsState(filterCompanyJobs(jobs, { area: "3" }), "", jobs[4].jobGuid!, {}, 1)
+    expect(retained.resolvedSelectedJobGuid).toBe(jobs[4].jobGuid)
+    const replaced = deriveCompanyApplicationsState(filterCompanyJobs(jobs, { area: "4" }), "", jobs[4].jobGuid!, {}, 2)
+    expect(replaced.resolvedSelectedJobGuid).toBe(jobs[6].jobGuid)
+    expect(replaced.resolvedCurrentPage).toBe(1)
+  })
+  it("combines dimensions and preserves legacy vacancies", () => {
+    const first = { ...createJob("one"), areas: ["3"], teams: ["DevOps", "QA"], responsibleSub: "a", recruiterSub: "r" }
+    const second = { ...createJob("two"), areas: ["3"], teams: ["QA"], responsibleSub: "b", recruiterSub: "r" }
+    const jobs = [first, second, createJob("legacy")]
+    expect(filterCompanyJobs(jobs, {})).toHaveLength(3)
+    expect(filterCompanyJobs(jobs, { area: "3" })).toHaveLength(2)
+    expect(filterCompanyJobs(jobs, { team: "DevOps" })).toEqual([first])
+    expect(filterCompanyJobs(jobs, { manager: "b" })).toEqual([second])
+    expect(filterCompanyJobs(jobs, { recruiter: "r" })).toHaveLength(2)
+    expect(filterCompanyJobs(jobs, { area: "3", team: "QA", manager: "a", recruiter: "r" })).toEqual([first])
+    expect(filterCompanyJobs(jobs, { manager: "missing" })).toEqual([])
+  })
+})
 
 describe("CompanyApplicationsView", () => {
   it("normalizes the current job payload, including teams and internal salary", () => {
@@ -61,6 +92,9 @@ describe("CompanyApplicationsView", () => {
         filteredJobs: jobs,
         visibleJobs: jobs,
         searchQuery: "",
+        filters: {},
+        onFilterChange: vi.fn(),
+        onClearFilters: vi.fn(),
         selectedJobGuid: jobs[0].jobGuid ?? "",
         currentPage: 1,
         pageCount: 1,
@@ -106,6 +140,9 @@ describe("CompanyApplicationsView", () => {
         jobs={[]}
         filteredJobs={[]}
         visibleJobs={[]}
+        filters={{}}
+        onFilterChange={vi.fn()}
+        onClearFilters={vi.fn()}
         searchQuery=""
         selectedJobGuid=""
         currentPage={1}
@@ -126,6 +163,9 @@ describe("CompanyApplicationsView", () => {
         jobs={[]}
         filteredJobs={[]}
         visibleJobs={[]}
+        filters={{}}
+        onFilterChange={vi.fn()}
+        onClearFilters={vi.fn()}
         searchQuery=""
         selectedJobGuid=""
         currentPage={1}
@@ -146,6 +186,9 @@ describe("CompanyApplicationsView", () => {
         jobs={[createJob("job-1")]}
         filteredJobs={[]}
         visibleJobs={[]}
+        filters={{}}
+        onFilterChange={vi.fn()}
+        onClearFilters={vi.fn()}
         searchQuery="inexistente"
         selectedJobGuid=""
         currentPage={1}
@@ -163,7 +206,7 @@ describe("CompanyApplicationsView", () => {
 
     expect(errorHtml).toContain("Falha ao carregar vagas.")
     expect(emptyHtml).toContain("Nenhuma vaga disponivel no momento para acompanhar candidaturas.")
-    expect(noResultsHtml).toContain("Nenhuma vaga encontrada para a busca informada.")
+    expect(noResultsHtml).toContain("Nenhuma vaga encontrada para os filtros selecionados.")
   })
 })
 
