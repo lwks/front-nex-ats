@@ -1,5 +1,6 @@
 # Instalar em <workspace>/.codex/config.toml.
-# Modelo e esforço são herdados da sessão principal.
+# O coordenador continua usando o modelo e esforço escolhidos na sessão.
+# Dev e QA têm configurações específicas nos respectivos arquivos de agente.
 [agents]
 enabled = true
 max_concurrent_threads_per_session = 3
