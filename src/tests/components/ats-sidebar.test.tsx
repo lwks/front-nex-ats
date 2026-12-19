@@ -18,5 +18,6 @@ describe("AtsSidebar", () => {
     expect(html).toContain('href="/empresa/relatorio"')
     expect(html).toContain('aria-current="page"')
     expect(html).toContain("Indicadores operacionais")
+    expect(html).not.toContain('href="/bi"')
   })
 })

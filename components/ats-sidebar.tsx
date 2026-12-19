@@ -1,10 +1,12 @@
 "use client"
 
 import Link from "next/link"
+import { BiAccessLink } from "@/components/bi-access-link"
 import type { ComponentType } from "react"
 import { useState } from "react"
 import {
   BarChart3,
+  ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -57,6 +59,9 @@ const blockedModules = [
   { label: "Parceiros", description: "Recrutamento Externo", icon: Handshake },
 ] as const
 
+const navigationClass = "flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left shadow-lg transition"
+const inactiveClass = "border border-[#333333] text-gray-300 hover:border-[#FF6B00] hover:text-white"
+
 export function AtsSidebar({ activeItem }: AtsSidebarProps) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
 
@@ -99,10 +104,10 @@ export function AtsSidebar({ activeItem }: AtsSidebarProps) {
               key={item.key}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left shadow-lg transition ${
+              className={`${navigationClass} ${
                 isActive
                   ? "bg-[#FF6B00] text-white"
-                  : "border border-[#333333] text-gray-300 hover:border-[#FF6B00] hover:text-white"
+                  : inactiveClass
               }`}
             >
               <Icon className="size-5 shrink-0" />
@@ -116,6 +121,14 @@ export function AtsSidebar({ activeItem }: AtsSidebarProps) {
             </Link>
           )
         })}
+
+        <BiAccessLink className={`${navigationClass} ${inactiveClass}`}>
+          <ChartNoAxesCombined className="size-5 shrink-0" aria-hidden="true" />
+          {!isSidebarCollapsed ? <>
+            <span className="block font-medium">BI</span>
+            <ChevronRight className="ml-auto size-4 shrink-0" aria-hidden="true" />
+          </> : null}
+        </BiAccessLink>
 
         {blockedModules.map((module) => {
           const Icon = module.icon

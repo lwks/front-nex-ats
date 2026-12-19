@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
-export function BiAccessLink({ className }: { className?: string }) {
+export function BiAccessLink({ className, children = 'BI' }: { className?: string; children?: ReactNode }) {
   const [allowed, setAllowed] = useState(false)
 
   useEffect(() => {
@@ -21,5 +21,5 @@ export function BiAccessLink({ className }: { className?: string }) {
     return () => controller.abort()
   }, [])
 
-  return allowed ? <Link href="/bi" prefetch={false} className={className ?? 'text-sm font-semibold text-orange-700 hover:underline'}>BI</Link> : null
+  return allowed ? <Link href="/bi" aria-label="BI" prefetch={false} className={className ?? 'text-sm font-semibold text-orange-700 hover:underline'}>{children}</Link> : null
 }
