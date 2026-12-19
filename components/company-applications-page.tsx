@@ -5,7 +5,6 @@ import { useCompanyContext } from "@/components/company-access-boundary"
 import { CompanyJobResponsible } from "@/components/company-job-responsible"
 import { CandidateNoteConflictError } from "@/services/candidate-notes-service"
 import Link from "next/link"
-import { BiAccessLink } from "@/components/bi-access-link"
 import type { ChangeEventHandler, ReactNode } from "react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Briefcase, ChevronLeft, ChevronRight, MapPin, Plus, Search, Users } from "lucide-react"
@@ -445,7 +444,7 @@ export function CompanyApplicationsView({
                 Acompanhe candidatos por vaga com notas e visao detalhada do processo.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-4 text-sm"><BiAccessLink /><Link href="/jobs/list" className="font-semibold text-orange-700 hover:underline">Vagas</Link><span className="max-w-52 truncate font-medium text-slate-700" aria-label="Conta da empresa">{accountLabel || 'Conta da empresa'}</span><a href="/api/auth/logout" className="text-orange-700 hover:underline">Sair</a></div>
+            <div className="flex flex-wrap items-center gap-4 text-sm"><Link href="/jobs/list" className="font-semibold text-orange-700 hover:underline">Vagas</Link><span className="max-w-52 truncate font-medium text-slate-700" aria-label="Conta da empresa">{accountLabel || 'Conta da empresa'}</span><a href="/api/auth/logout" className="text-orange-700 hover:underline">Sair</a></div>
           </div>
         </header>
 
