@@ -72,6 +72,10 @@ Importante: nao versione segredos reais em `.env.local`.
 - `/empresa/candidaturas`: quadro ATS de candidaturas por vaga para Empresa autenticada, com card "Nova vaga" para abrir o formulario
 - `/empresa/candidaturas/:id`: detalhes de uma candidatura da vaga da Empresa autenticada, com o retrato dos dados enviados, indicações, etapa, anotações e CV
 - `/empresa/relatorio`: indicadores operacionais para Empresa autenticada
+- `/bi`: dashboard de recrutamento, indicadores globais e exportação CSV para contas autorizadas no BI.
+- `/bi/candidatos`: busca de candidatos com filtros, paginação e perfil detalhado para contas autorizadas no BI. O currículo é exibido apenas como metadados.
+
+As duas páginas validam o acesso pelo backend e mostram o horário da última coleta. Configure `NEXT_PUBLIC_API_BASE_URL` explicitamente com a URL da API ATS que oferece os endpoints de BI e configure `BI_ALLOWED_USER_SUBS` na API. Os agregados de autenticação podem estar indisponíveis enquanto os demais indicadores continuam visíveis.
 
 ## Endpoints externos esperados (backend ATS)
 
@@ -166,6 +170,8 @@ compativel com o endpoint `/_vercel/insights/script.js`.
 Com o backend na pasta irmã `../lambda-api-next`, execute `npm run dev:local` para subir front, API e autenticação simulada, sem Supabase/AWS reais. Escolha empresa ou candidato na barra amarela. Os dados e currículos são fictícios e persistidos localmente.
 
 Veja [o guia do harness](docs/LOCAL_HARNESS.md). Copie [AGENTS.parent.md](docs/AGENTS.parent.md) para a pasta pai com o nome `AGENTS.md` e abra essa pasta no Codex. `npm run local:doctor` verifica os serviços, `npm run local:reset` restaura os dados com os serviços parados e `npm run test:e2e:local` executa os testes integrados.
+
+No harness, a empresa fictícia `company` tem acesso ao BI por padrão e o candidato fictício `candidate` recebe acesso negado. É possível sobrescrever a lista com `BI_ALLOWED_USER_SUBS`. Uma base nova inclui **Helena BI Local** com dados e metadados fictícios. Para experimentar com uma base existente preservada, escolha um novo `HARNESS_DATA_DIR`. A consulta administrativa de Auth fica indisponível no harness. Após autorização para o comando integrado, execute `npm.cmd run test:e2e:local -- bi.spec.ts` para validar o BI com a lista padrão.
 
 ## Perfil reutilizável na candidatura
 

@@ -2,6 +2,7 @@ import { AtsHeaderMenu } from '@/components/ats-header-menu'
 import Link from 'next/link'
 import { Briefcase, LogIn, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { BiAccessLink } from '@/components/bi-access-link'
 
 export function PublicJobsHeader({ authenticatedUser = null, isCandidate = false, detail = false }: {
   authenticatedUser?: string | null
@@ -15,6 +16,7 @@ export function PublicJobsHeader({ authenticatedUser = null, isCandidate = false
         <div className="flex size-11 items-center justify-center rounded-2xl bg-[#FF6B00] text-white shadow-[0_12px_30px_rgba(255,107,0,0.28)]"><Briefcase className="size-5" /></div>
         <div><p className="text-lg font-semibold tracking-tight">ClusterHR</p><p className="text-sm text-slate-500">Job Board</p></div>
       </Link>
+      {authenticatedUser ? <BiAccessLink className="ml-auto text-sm font-semibold text-orange-700 hover:underline" /> : null}
       {authenticatedUser && isCandidate ? <div className="flex flex-wrap gap-3 text-sm font-semibold text-[#C44E00] md:hidden"><Link href="/meu-perfil">Meu perfil</Link><Link href="/minhas-candidaturas">Minhas candidaturas</Link></div> : null}
       {authenticatedUser && !isCandidate ? <div className="flex w-full items-center justify-between gap-3 border-t pt-3 md:hidden"><span className="truncate text-sm">{authenticatedUser} · Empresa</span><a href="/api/auth/logout" className="shrink-0 text-sm text-slate-500">Sair</a><AtsHeaderMenu /></div> : null}
       <div className="hidden items-center gap-6 md:flex">

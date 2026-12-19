@@ -1,13 +1,13 @@
 import { createServerClient } from '@supabase/ssr'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
-import { authPagePath, candidateApplicationPath, supabaseConfig } from '@/lib/auth/supabase'
+import { authPagePath, authReturnPath, supabaseConfig } from '@/lib/auth/supabase'
 import { publicRedirectUrl } from '@/lib/auth/public-redirect'
 
 export async function GET(request: NextRequest) {
   const tokenHash = request.nextUrl.searchParams.get('token_hash')
   const type = request.nextUrl.searchParams.get('type')
-  const requestedPath = candidateApplicationPath(request.nextUrl.searchParams.get('next'))
+  const requestedPath = authReturnPath(request.nextUrl.searchParams.get('next'))
   const config = supabaseConfig()
   if (!config || !tokenHash || (type !== 'email' && type !== 'recovery')) {
     return NextResponse.redirect(publicRedirectUrl(request, `${authPagePath('login', requestedPath)}&error=confirmation`))

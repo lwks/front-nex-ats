@@ -42,6 +42,10 @@ npm run local:reset
 
 Você pode configurar `HARNESS_FRONT_PORT`, `HARNESS_BACK_PORT`, `E2E_SUPABASE_PORT` antes dos comandos. O caminho opcional `HARNESS_DATA_DIR` é interpretado no diretório do backend e deve apontar apenas para dados descartáveis do harness. `local:reset` apaga banco e uploads desse diretório; não use uma pasta com arquivos pessoais.
 
+No BI local, entre como empresa (`company`) e abra o link **BI** no cabeçalho. A identidade `candidate` recebe acesso negado por padrão. Defina `BI_ALLOWED_USER_SUBS` antes de iniciar o harness para substituir a lista. Um valor vazio bloqueia todos os acessos ao BI.
+
+O launcher inclui **Helena BI Local** quando cria o banco. Procure o nome ou a competência **SQL de demonstração**. O perfil inclui metadados fictícios de currículo e a consulta administrativa do Supabase Auth fica indisponível nesse ambiente. Para obter a massa nova preservando uma base existente, configure um caminho novo, por exemplo `HARNESS_DATA_DIR=.harness/bi-demo`, antes da próxima inicialização autorizada. O launcher preserva o conteúdo de bancos existentes.
+
 ## Validação
 
 Pare o Next local antes dos testes/build, pois compartilham `.next`.

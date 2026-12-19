@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { createSupabaseBrowserClient } from '@/lib/auth/supabase-browser'
 import {
   accountTypeFromClaims,
-  candidateApplicationPath,
+  authReturnPath,
+  biPagePath,
   destinationAfterSignIn,
   destinationForAccountType,
 } from '@/lib/auth/supabase'
@@ -15,7 +16,7 @@ type RegistrationFeedback = { type: 'success' | 'error'; message: string }
 
 export function LoginPage() {
   const params = useSearchParams()
-  const returnTo = candidateApplicationPath(params.get('next'))
+  const returnTo = authReturnPath(params.get('next'))
   const [screen, setScreen] = useState<Screen>(params.get('mode') === 'recover' ? 'recover' : params.get('mode') === 'complete' ? 'complete' : params.get('mode') === 'register' ? 'register' : 'login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -60,8 +61,8 @@ export function LoginPage() {
       if (refreshed.error) { notice('Não foi possível atualizar a sessão. Entre novamente.', true); return false }
       sessionStorage.removeItem('cluster_pending_registration')
       if (redirectAfterFinalize) window.location.assign(
-        returnTo && result.accountType === 'CANDIDATE'
-          ? returnTo
+        returnTo && (biPagePath(returnTo) || result.accountType === 'CANDIDATE')
+          ? destinationAfterSignIn(result.accountType, returnTo)
           : result.destination ?? destinationForAccountType(result.accountType),
       )
       return true
@@ -200,7 +201,9 @@ export function LoginPage() {
     <section className="w-full max-w-[420px] rounded-2xl bg-white p-7 shadow-[0_8px_30px_rgba(0,0,0,.08)] sm:p-10">
       {screen === 'login' && <>
         <h1 className="text-center text-3xl font-bold">Cluster</h1>
-        <p className="mb-7 mt-1 text-center text-slate-600">{returnTo ? 'Entre na sua conta para continuar a candidatura' : 'Entre na sua conta'}</p>
+        <p className="mb-7 mt-1 text-center text-slate-600">{biPagePath(returnTo)
+          ? 'Entre na sua conta para acessar o BI'
+          : returnTo ? 'Entre na sua conta para continuar a candidatura' : 'Entre na sua conta'}</p>
         <form onSubmit={login} aria-busy={busy}>
           <label htmlFor="login-email" className="mb-1 block text-sm font-semibold">E-mail</label>
           <input id="login-email" type="email" autoComplete="email" className={inputClass} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="seu@email.com" />

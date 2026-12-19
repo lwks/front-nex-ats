@@ -6,7 +6,15 @@ Somente o coordenador delega. PM e Tech Lead analisam sem editar; Dev concentra 
 
 Ao planejar uma feature ou bug, PM define objetivo, escopo e critérios de aceite; Tech Lead examina viabilidade, impactos técnicos e verificações. Se o Tech Lead encontrar um impacto que altere um critério, devolve ao PM pelo coordenador. Ambos formulam perguntas objetivas quando o contexto não esclarece uma dúvida de negócio ou técnica e as encaminham imediatamente ao coordenador, que as apresenta prontamente ao usuário. Decisões, orientações e repasses dependentes aguardam resposta humana; somente análise independente pode continuar. Não se assume resposta nem se interpreta silêncio como aprovação. Respostas já disponíveis no contexto são preservadas no handoff sem repetir perguntas resolvidas.
 
-As definições seguem [o formato oficial de subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents). `config.toml` habilita agentes e limita a três subagentes simultâneos, excluindo o principal e respeitando limites inferiores da sessão. Os quatro TOMLs omitem modelo e esforço para herdar a sessão principal. Os papéis e a ordem são instruções do Codex, sem orquestrador próprio ou bloqueio técnico externo.
+As definições seguem [o formato oficial de subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents). `config.toml` habilita agentes e limita a três subagentes simultâneos, excluindo o principal e respeitando limites inferiores da sessão. O coordenador escolhe o próprio modelo e esforço na sessão. Dev usa GPT-6.2 Sol com esforço médio para implementação. QA usa GPT-6 Luna com esforço médio para verificações delimitadas. PM e Tech Lead herdam as configurações da sessão porque analisam critérios e decisões com maior dependência do contexto. Os papéis e a ordem são instruções do Codex, sem orquestrador próprio ou bloqueio técnico externo.
+
+### Manter curto o contexto dos subagentes
+
+Cada subagente tem sua própria janela de contexto. Para reduzir tokens, delegue apenas depois de o coordenador consolidar objetivo, critérios, arquivos relevantes, dependências, decisões já tomadas e resultado esperado. Evite repassar a conversa inteira quando o especialista só precisa desse resumo. Nas chamadas de delegação que permitem escolher o histórico, use `fork_turns="none"` e inclua o contexto necessário no handoff. Quando for importante preservar instruções recentes da conversa, mantenha o histórico e retire do handoff fatos repetidos.
+
+Peça respostas com critérios atendidos, evidências localizadas, comandos e resultados pertinentes, falhas e pendências, em formato conciso. Evite solicitar explicações passo a passo, dumps completos, leituras amplas sem escopo e relatórios repetidos em cada follow-up. Reutilize a thread do agente para uma correção ou revalidação do mesmo trabalho e encerre-a quando a entrega estiver concluída. Mantenha PM → Tech Lead e Dev → QA quando forem dependências do fluxo, sem abrir agentes em paralelo para etapas que precisam esperar uma à outra.
+
+Monitore por tarefa o total, entrada em cache, entrada sem cache, saída e créditos. Entradas em cache ainda contam na atividade, mas têm tarifa reduzida nos planos baseados em créditos. Compare tarefas semelhantes e inclua retrabalho e defeitos encontrados para verificar se uma configuração mais econômica mantém a qualidade.
 
 ## Fonte versionada e arquivos instalados
 
@@ -70,7 +78,7 @@ Sem autorização, prossiga com as verificações permitidas e registre a valida
 
 ## Verificação em nova sessão, sem alterar a aplicação
 
-Confira a sintaxe dos cinco TOMLs, os nomes únicos `pm`, `tech_lead`, `dev`, `qa`, a ausência de substituições de modelo/esforço e a igualdade entre fontes e arquivos instalados. Confira também a regra de parar em `develop`/`main` e a autorização do harness em cada papel.
+Confira a sintaxe dos cinco TOMLs, os nomes únicos `pm`, `tech_lead`, `dev`, `qa`, os modelos e esforços configurados para Dev e QA e a igualdade entre fontes e arquivos instalados. Confira também a regra de parar em `develop`/`main` e a autorização do harness em cada papel.
 
 Na nova sessão aberta na pasta pai, peça ao coordenador para confirmar os quatro agentes descobertos pelas ferramentas do cliente. Registre a evidência de descoberta separadamente de uma leitura dos arquivos: interpretar um TOML ou simular o papel em uma mensagem não comprova carregamento pelo Codex.
 
