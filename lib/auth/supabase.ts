@@ -40,13 +40,25 @@ export function candidateApplicationPath(value: string | null | undefined): stri
   return null
 }
 
+export type BiPagePath = '/bi' | '/bi/candidatos'
+
+export function biPagePath(value: string | null | undefined): BiPagePath | null {
+  return value === '/bi' || value === '/bi/candidatos' ? value : null
+}
+
+export function authReturnPath(value: string | null | undefined): string | null {
+  return biPagePath(value) ?? candidateApplicationPath(value)
+}
+
 export function destinationAfterSignIn(type: AccountType, requestedPath: string | null | undefined): string {
+  const bi = biPagePath(requestedPath)
+  if (bi) return bi
   return type === 'CANDIDATE'
     ? candidateApplicationPath(requestedPath) ?? destinationForAccountType(type)
     : destinationForAccountType(type)
 }
 
 export function authPagePath(mode: 'login' | 'complete', requestedPath: string | null | undefined): string {
-  const path = candidateApplicationPath(requestedPath)
+  const path = authReturnPath(requestedPath)
   return `/?mode=${mode}${path ? `&next=${encodeURIComponent(path)}` : ''}`
 }

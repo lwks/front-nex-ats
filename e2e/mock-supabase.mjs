@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
+import { serveBiFixture } from './mock-bi.mjs'
 
 const roles = new Map()
 const registeredUsers = new Map()
@@ -68,6 +69,12 @@ createServer(async (request, response) => {
   const url = new URL(request.url, `http://localhost:${port}`)
   if (request.method === 'OPTIONS') return send(response, 204, {})
   if (url.pathname === '/health') return send(response, 200, { ok: true, service: harness ? 'ats-local-auth' : 'e2e-auth' })
+  if (!harness && request.method === 'GET' && url.pathname.startsWith('/api/bi/')) {
+    let subject
+    try { subject = verifiedLocalUser(request.headers.authorization?.replace(/^Bearer /i, '')) }
+    catch { return send(response, 401, { message: 'Sessão inválida.' }) }
+    return serveBiFixture(url, response, subject, send)
+  }
   if (url.pathname === '/auth/v1/.well-known/jwks.json') return send(response, 200, { keys: [] })
 
   if (url.pathname === '/auth/v1/authorize') {
