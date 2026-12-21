@@ -9,6 +9,7 @@ import {
   biPagePath,
   destinationAfterSignIn,
   destinationForAccountType,
+  mcpConsentPath,
 } from '@/lib/auth/supabase'
 
 type Screen = 'login' | 'register' | 'complete' | 'recover'
@@ -61,7 +62,7 @@ export function LoginPage() {
       if (refreshed.error) { notice('Não foi possível atualizar a sessão. Entre novamente.', true); return false }
       sessionStorage.removeItem('cluster_pending_registration')
       if (redirectAfterFinalize) window.location.assign(
-        returnTo && (biPagePath(returnTo) || result.accountType === 'CANDIDATE')
+        returnTo && (biPagePath(returnTo) || mcpConsentPath(returnTo) || result.accountType === 'CANDIDATE')
           ? destinationAfterSignIn(result.accountType, returnTo)
           : result.destination ?? destinationForAccountType(result.accountType),
       )
@@ -201,9 +202,11 @@ export function LoginPage() {
     <section className="w-full max-w-[420px] rounded-2xl bg-white p-7 shadow-[0_8px_30px_rgba(0,0,0,.08)] sm:p-10">
       {screen === 'login' && <>
         <h1 className="text-center text-3xl font-bold">Cluster</h1>
-        <p className="mb-7 mt-1 text-center text-slate-600">{biPagePath(returnTo)
-          ? 'Entre na sua conta para acessar o BI'
-          : returnTo ? 'Entre na sua conta para continuar a candidatura' : 'Entre na sua conta'}</p>
+        <p className="mb-7 mt-1 text-center text-slate-600">
+          {mcpConsentPath(returnTo) ? 'Entre para conectar o ClusterJobs Vagas'
+            : biPagePath(returnTo) ? 'Entre na sua conta para acessar o BI'
+            : returnTo ? 'Entre na sua conta para continuar a candidatura' : 'Entre na sua conta'}
+        </p>
         <form onSubmit={login} aria-busy={busy}>
           <label htmlFor="login-email" className="mb-1 block text-sm font-semibold">E-mail</label>
           <input id="login-email" type="email" autoComplete="email" className={inputClass} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="seu@email.com" />
