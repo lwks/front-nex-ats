@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { accountTypeFromClaims, authPagePath, supabaseConfig, type AccountType } from './supabase'
+import { accountTypeFromClaims, authPagePath, isDirectSupabaseSession, supabaseConfig, type AccountType } from './supabase'
 
 export async function createSupabaseServerClient() {
   const config = supabaseConfig()
@@ -25,7 +25,14 @@ export async function getVerifiedClaims() {
   const client = await createSupabaseServerClient()
   if (!client) return null
   const { data, error } = await client.auth.getClaims()
-  return error ? null : data?.claims ?? null
+  return error || !isDirectSupabaseSession(data?.claims) ? null : data.claims
+}
+
+export async function getMcpConsentUser(client: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>) {
+  const { data, error } = await client.auth.getClaims()
+  if (error || !isDirectSupabaseSession(data?.claims)) return null
+  const { data: session, error: sessionError } = await client.auth.getUser()
+  return !sessionError && session.user?.id === data.claims.sub ? session.user : null
 }
 
 export async function requireAccountType(type: AccountType, requestedPath?: string) {

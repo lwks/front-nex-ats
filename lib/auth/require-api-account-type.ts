@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { accountTypeFromClaims, supabaseConfig, type AccountType } from './supabase'
+import { accountTypeFromClaims, isDirectSupabaseSession, supabaseConfig, type AccountType } from './supabase'
 import { createSupabaseServerClient } from './supabase-server'
 
 export type ApiAccountAuthorization =
@@ -24,7 +24,7 @@ export async function authorizeApiAccountType(type: AccountType): Promise<ApiAcc
   // Validate the exact access token that will be forwarded to the API.
   const { data, error: claimsError } = await client.auth.getClaims(session.access_token)
   const claims = data?.claims
-  if (claimsError || !claims) {
+  if (claimsError || !isDirectSupabaseSession(claims)) {
     return { ok: false, response: NextResponse.json({ message: 'Autenticação necessária.' }, { status: 401 }) }
   }
 

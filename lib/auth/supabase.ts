@@ -8,6 +8,10 @@ export function supabaseConfig() {
   return url && publishableKey ? { url, publishableKey } : null
 }
 
+export function isDirectSupabaseSession(claims: JwtPayload | null | undefined): claims is JwtPayload {
+  return Boolean(claims && claims.client_id == null && claims.clusterjobs_mcp_access !== true)
+}
+
 export function accountTypeFromClaims(claims: JwtPayload | null | undefined): AccountType | null {
   const value = (claims?.app_metadata as Record<string, unknown> | undefined)?.account_type
   return value === 'CANDIDATE' || value === 'COMPANY' ? value : null
@@ -46,11 +50,23 @@ export function biPagePath(value: string | null | undefined): BiPagePath | null 
   return value === '/bi' || value === '/bi/candidatos' ? value : null
 }
 
+export function validMcpAuthorizationId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z\d]{32}$/i.test(value)
+}
+
+export function mcpConsentPath(value: string | null | undefined): string | null {
+  const prefix = '/oauth/consent?authorization_id='
+  if (!value?.startsWith(prefix)) return null
+  return validMcpAuthorizationId(value.slice(prefix.length)) ? value : null
+}
+
 export function authReturnPath(value: string | null | undefined): string | null {
-  return biPagePath(value) ?? candidateApplicationPath(value)
+  return mcpConsentPath(value) ?? biPagePath(value) ?? candidateApplicationPath(value)
 }
 
 export function destinationAfterSignIn(type: AccountType, requestedPath: string | null | undefined): string {
+  const consent = mcpConsentPath(requestedPath)
+  if (consent) return consent
   const bi = biPagePath(requestedPath)
   if (bi) return bi
   return type === 'CANDIDATE'

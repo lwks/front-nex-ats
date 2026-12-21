@@ -65,6 +65,7 @@ Importante: nao versione segredos reais em `.env.local`.
 
 - `/`: redireciona para `/jobs/list`; use `/?mode=login`, `/?mode=register` ou `/?mode=recover` para autenticação. O parâmetro `next` preserva uma candidatura específica após o login de candidato.
 - `/jobs/list`: vagas públicas com filtros; Empresa autenticada pode consultar sem ações de candidatura, enquanto Candidato e visitante mantêm os links de candidatura
+- `/oauth/consent`: autorização do ClusterJobs Vagas. Preserva a solicitação pelo login, mostra o cliente e os escopos e permite aprovar ou negar o acesso. Configure `MCP_OAUTH_CONSENT_ORIGIN` (origem HTTPS do site) e `MCP_OAUTH_CLIENTS` (JSON com os IDs, nomes e callbacks OAuth permitidos). A configuração detalhada está em `lambda-api-next/docs/MCP_OAUTH.md`.
 - `/jobs/:guid`: detalhes públicos de uma vaga compartilhada por URL curta; Empresa autenticada pode consultar sem ação de candidatura
 - `/candidaturas`: candidatura completa de Candidato autenticado em 4 etapas; exige `?vagaGuid=...`. Visitantes seguem para o login e retornam à mesma vaga depois de entrar; sem vaga informada, a rota retorna à listagem com orientação.
 - `/jobs/create`: formulario de criacao de vaga para Empresa autenticada, dentro da navegação ATS, com seletores de Area, Time, Senioridade, Setor, experiencia, beneficios e skills; localizacao por cidade e estado informados manualmente

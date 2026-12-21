@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
-import { authPagePath, type BiPagePath } from '@/lib/auth/supabase'
+import { authPagePath, isDirectSupabaseSession, type BiPagePath } from '@/lib/auth/supabase'
 import { createSupabaseServerClient } from '@/lib/auth/supabase-server'
 import { isLocalHarness } from '@/lib/local-harness'
 
@@ -51,7 +51,7 @@ async function validatedToken(): Promise<{ token: string } | { status: 401 | 503
   if (sessionError || !session?.access_token) return { status: 401 }
   const { data, error } = await client.auth.getClaims(session.access_token)
   if (error?.status === 0 || (error?.status ?? 0) >= 500) return { status: 503 }
-  if (error || !data?.claims) return { status: 401 }
+  if (error || !isDirectSupabaseSession(data?.claims)) return { status: 401 }
   return { token: session.access_token }
 }
 
