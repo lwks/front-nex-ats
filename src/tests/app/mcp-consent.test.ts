@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authReturnPath, destinationAfterSignIn, isDirectSupabaseSession } from '@/lib/auth/supabase'
 import { getMcpCallback, getMcpConsentConfig } from '@/lib/auth/mcp-consent'
@@ -121,5 +122,55 @@ describe('ClusterJobs MCP OAuth consent', () => {
     auth.grants.mockResolvedValue({ data: [], error: null })
     const invalid = await McpConsentPage({ searchParams: Promise.resolve({ authorization_id: authorizationId }) })
     expect(invalid).toBeTruthy()
+  })
+
+  describe('texto por conector', () => {
+    const renderPage = async () => renderToStaticMarkup(
+      await McpConsentPage({ searchParams: Promise.resolve({ authorization_id: authorizationId }) }),
+    )
+    const useClient = (client: Record<string, unknown>) => vi.stubEnv('MCP_OAUTH_CLIENTS', JSON.stringify({
+      [clientId]: { name: 'Cliente de teste', redirectUris: [callback], ...client },
+    }))
+
+    it('mantém o texto do ClusterJobs Vagas quando o cliente não informa conector', async () => {
+      expect(getMcpConsentConfig()!.clients.get(clientId)).toEqual({ name: 'Cliente de teste', redirectUris: [callback] })
+      const html = await renderPage()
+      expect(html).toContain('<h1 class="text-2xl font-semibold">Conectar ClusterJobs Vagas</h1>')
+      expect(html).toContain('<strong>Cliente de teste</strong> solicita acesso para consultar vagas públicas abertas do ClusterJobs.')
+      expect(html).toContain('A conexão confirma sua identidade com o escopo OpenID.')
+      expect(html).toContain('O aplicativo pode renovar o acesso à busca depois que você sair desta página.')
+      expect(html).not.toMatch(/Empresas|\/mcp\/empresas\/privacidade|somente leitura/)
+    })
+
+    it('mostra o ClusterJobs Empresas, a permissão somente leitura e a política própria', async () => {
+      useClient({ connector: 'empresas' })
+      expect(getMcpConsentConfig()!.clients.get(clientId)?.connector).toBe('empresas')
+      const html = await renderPage()
+      expect(html).toContain('Conectar ClusterJobs Empresas')
+      expect(html).toContain('<strong>Cliente de teste</strong> solicita acesso para consultar as vagas da sua empresa e os candidatos dessas vagas (somente leitura).')
+      expect(html).toContain('O aplicativo pode renovar o acesso à consulta depois que você sair desta página.')
+      expect(html).toContain('href="/mcp/empresas/privacidade"')
+      expect(html).not.toMatch(/ClusterJobs Vagas|vagas públicas abertas/)
+    })
+
+    it('aprova a solicitação do cliente Empresas pelo mesmo fluxo verificado', async () => {
+      useClient({ connector: 'empresas' })
+      auth.approve.mockResolvedValue({ data: { redirect_url: `${callback}?code=empresas` } })
+      await expect(submitMcpConsent(form())).rejects.toThrow(`REDIRECT:${callback}?code=empresas`)
+    })
+
+    // Each row is [JSON label, value] so array values keep their brackets in the test title.
+    it.each([
+      'vagas', 'Empresas', '', null, 1, true, ['empresas'], { name: 'empresas' },
+    ].map(connector => [JSON.stringify(connector), connector] as const))(
+      'rejeita a configuração com conector inválido %s', async (_label, connector) => {
+      useClient({ connector })
+      expect(getMcpConsentConfig()).toBeNull()
+      const html = await renderPage()
+      expect(html).toContain('Solicitação inválida ou expirada.')
+      expect(auth.details).not.toHaveBeenCalled()
+      await expect(submitMcpConsent(form())).rejects.toThrow('REDIRECT:/oauth/consent')
+      expect(auth.approve).not.toHaveBeenCalled()
+    })
   })
 })

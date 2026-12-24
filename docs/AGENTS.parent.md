@@ -4,6 +4,7 @@
 
 - Antes de iniciar qualquer planejamento ou implementação, confira a branch e o `git status` dos repositórios envolvidos. Se algum estiver em `develop` ou `main`, avise o usuário e aguarde uma resposta humana antes de continuar. Essa regra vale para o coordenador e todos os subagentes.
 - Preserve as alterações locais existentes e `users.json`. Não exponha credenciais.
+- Diretório de trabalho: antes de validar ou executar comandos, anote o diretório em que começou. Prefira não trocar de pasta: use caminhos absolutos, `npm --prefix`, `git -C` ou `Push-Location`/`Pop-Location`. Se precisar navegar entre pastas, volte ao diretório inicial ao terminar, inclusive após falhas, e não encerre a tarefa em outro caminho. Essa regra vale para o coordenador e todos os subagentes.
 
 Este arquivo deve ficar na pasta pai, com o nome `AGENTS.md`. Abra essa pasta no Codex:
 
