@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { authPagePath, validMcpAuthorizationId } from '@/lib/auth/supabase'
 import { createSupabaseServerClient, getMcpConsentUser } from '@/lib/auth/supabase-server'
@@ -44,11 +45,21 @@ export default async function McpConsentPage({ searchParams }: {
   const details = verifyMcpConsentDetails(data, config, authorizationId, user.id)
   if (!details) return <InvalidConsent />
 
+  const empresas = details.client.connector === 'empresas'
+
   return <main className="mx-auto max-w-lg px-6 py-16">
-    <h1 className="text-2xl font-semibold">Conectar ClusterJobs Vagas</h1>
-    <p className="mt-4"><strong>{details.client.name}</strong> solicita acesso para consultar vagas públicas abertas do ClusterJobs.</p>
+    <h1 className="text-2xl font-semibold">{empresas ? 'Conectar ClusterJobs Empresas' : 'Conectar ClusterJobs Vagas'}</h1>
+    {empresas
+      ? <p className="mt-4"><strong>{details.client.name}</strong> solicita acesso para consultar as vagas da sua empresa e os candidatos dessas vagas (somente leitura).</p>
+      : <p className="mt-4"><strong>{details.client.name}</strong> solicita acesso para consultar vagas públicas abertas do ClusterJobs.</p>}
     {details.scopes.includes('openid') && <p className="mt-3 text-muted-foreground">A conexão confirma sua identidade com o escopo OpenID.</p>}
-    {details.scopes.includes('offline_access') && <p className="mt-3 text-muted-foreground">O aplicativo pode renovar o acesso à busca depois que você sair desta página.</p>}
+    {details.scopes.includes('offline_access') && <p className="mt-3 text-muted-foreground">{empresas
+      ? 'O aplicativo pode renovar o acesso à consulta depois que você sair desta página.'
+      : 'O aplicativo pode renovar o acesso à busca depois que você sair desta página.'}</p>}
+    {empresas && <p className="mt-3 text-muted-foreground">
+      Veja como os dados são tratados na{' '}
+      <Link className="text-primary underline underline-offset-4" href="/mcp/empresas/privacidade">política de privacidade do ClusterJobs Empresas</Link>.
+    </p>}
     <form action={submitMcpConsent} className="mt-8 flex flex-wrap gap-3">
       <input type="hidden" name="authorization_id" value={authorizationId} />
       <button className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground" name="decision" value="approve">Permitir</button>

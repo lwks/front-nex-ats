@@ -1,4 +1,5 @@
-type OAuthClient = { name: string; redirectUris: string[] }
+export type McpConnector = 'empresas'
+type OAuthClient = { name: string; redirectUris: string[]; connector?: McpConnector }
 type ConsentConfig = { origin: string; clients: Map<string, OAuthClient> }
 const CLIENT_UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
 export const MCP_CONSENT_SCOPES = new Set(['openid', 'offline_access'])
@@ -27,6 +28,9 @@ export function getMcpConsentConfig(env = process.env): ConsentConfig | null {
     for (const [id, item] of Object.entries(parsed)) {
       if (!CLIENT_UUID.test(id) || typeof item?.name !== 'string' || !item.name.trim()
           || !Array.isArray(item.redirectUris) || !item.redirectUris.length) return null
+      // Optional: absent means ClusterJobs Vagas; any other value invalidates the configuration.
+      const connector: unknown = item.connector
+      if (connector !== undefined && connector !== 'empresas') return null
       const redirectUris: string[] = []
       for (const value of item.redirectUris) {
         const url = callbackUrl(value)
@@ -34,7 +38,7 @@ export function getMcpConsentConfig(env = process.env): ConsentConfig | null {
         registered.add(value)
         redirectUris.push(value)
       }
-      clients.set(id, { name: item.name, redirectUris })
+      clients.set(id, connector ? { name: item.name, redirectUris, connector } : { name: item.name, redirectUris })
     }
     return clients.size ? { origin: origin.origin, clients } : null
   } catch {
