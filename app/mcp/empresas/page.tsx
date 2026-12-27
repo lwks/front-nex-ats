@@ -33,7 +33,11 @@ export default function McpEmpresasPage() {
         <h2 id="conectar" className="text-xl font-semibold">Como conectar</h2>
         <ol className="ml-5 list-decimal space-y-3">
           <li>
-            Abra a configuração de conectores ou servidores MCP no seu aplicativo e use o endereço abaixo.
+            Se o ClusterJobs Empresas aparecer no diretório de conectores do seu aplicativo, conecte por lá:
+            não é preciso informar endereço nem cliente OAuth.
+          </li>
+          <li>
+            Se não aparecer, abra a configuração de conectores ou servidores MCP e use o endereço abaixo.
             Sem um cliente OAuth registrado, a conexão não é concluída. Em caso de dúvida, fale com o suporte.
           </li>
           <li>Entre com a conta da empresa no site oficial do ClusterJobs.</li>

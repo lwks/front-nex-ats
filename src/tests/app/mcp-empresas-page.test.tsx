@@ -59,10 +59,20 @@ describe('ClusterJobs Empresas documentation page', () => {
     expect(page).not.toContain('ClusterJobs Vagas')
   })
 
-  it('does not publish client IDs nor promise directory availability', () => {
+  it('explains the directory connection only as a conditional option', () => {
+    const page = html()
+
+    expect(page).toContain(
+      'Se o ClusterJobs Empresas aparecer no diretório de conectores do seu aplicativo, conecte por lá',
+    )
+    expect(page).toContain('Se não aparecer, abra a configuração de conectores ou servidores MCP')
+    expect(page.match(/diretório/gi)).toHaveLength(1)
+  })
+
+  it('does not publish client IDs nor name a specific AI app', () => {
     const page = html()
 
     expect(page).not.toMatch(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i)
-    expect(page).not.toMatch(/diretório|Claude/i)
+    expect(page).not.toMatch(/Claude/i)
   })
 })

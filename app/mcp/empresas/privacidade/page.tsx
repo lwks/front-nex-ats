@@ -47,7 +47,7 @@ export default function McpEmpresasPrivacyPage() {
             O conector é somente leitura. Ele não cria, altera, move nem exclui vagas, candidaturas ou anotações.
           </li>
           <li>
-            O acesso é restrito a contas de empresa cadastradas pelo ClusterJobs. Contas de candidato e contas não
+            O acesso é restrito a contas de empresa cadastradas no ClusterJobs. Contas de candidato e contas não
             cadastradas não conseguem usar o conector.
           </li>
           <li>
