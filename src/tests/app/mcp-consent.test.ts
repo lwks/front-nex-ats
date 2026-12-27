@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authReturnPath, destinationAfterSignIn, isDirectSupabaseSession } from '@/lib/auth/supabase'
 import { getMcpCallback, getMcpConsentConfig } from '@/lib/auth/mcp-consent'
-import McpConsentPage from '@/app/oauth/consent/page'
+import McpConsentPage, { metadata } from '@/app/oauth/consent/page'
 import { submitMcpConsent } from '@/app/oauth/consent/actions'
 
 const auth = vi.hoisted(() => ({
@@ -122,6 +122,21 @@ describe('ClusterJobs MCP OAuth consent', () => {
     auth.grants.mockResolvedValue({ data: [], error: null })
     const invalid = await McpConsentPage({ searchParams: Promise.resolve({ authorization_id: authorizationId }) })
     expect(invalid).toBeTruthy()
+  })
+
+  it('usa um título neutro na aba e na solicitação inválida, sem citar um conector', async () => {
+    expect(metadata.title).toBe('Conectar ao ClusterJobs')
+    const renderInvalid = async (id?: string) => renderToStaticMarkup(
+      await McpConsentPage({ searchParams: Promise.resolve({ authorization_id: id }) }),
+    )
+    const missing = await renderInvalid()
+    auth.details.mockResolvedValue({ data: null, error: new Error('expired') })
+    const expired = await renderInvalid(authorizationId)
+    for (const html of [missing, expired]) {
+      expect(html).toContain('<h1 class="text-2xl font-semibold">Conectar ao ClusterJobs</h1>')
+      expect(html).toContain('Solicitação inválida ou expirada.')
+      expect(html).not.toMatch(/Vagas|Empresas/)
+    }
   })
 
   describe('texto por conector', () => {
