@@ -208,7 +208,9 @@ export function PublicJobsBoardView({
   const visibleJobs = useMemo(() => jobs.filter(job => jobStatus === 'closed'
     ? job.status === 'Encerrada' : job.status !== 'Encerrada'), [jobs, jobStatus])
   const filteredJobs = useMemo(() => filterJobBoardJobs(visibleJobs, deferredQuery), [visibleJobs, deferredQuery])
-  const showEmptyState = !isLoading && !error && visibleJobs.length === 0
+  // A page can come back short or empty while the cursor still points to more results.
+  const showPendingState = !isLoading && !error && visibleJobs.length === 0 && hasMore
+  const showEmptyState = !isLoading && !error && visibleJobs.length === 0 && !hasMore
   const showSearchEmptyState = !isLoading && visibleJobs.length > 0 && filteredJobs.length === 0
 
   return (
@@ -338,6 +340,13 @@ export function PublicJobsBoardView({
           </div>
         ) : null}
 
+        {showPendingState ? (
+          <div className="mt-8 rounded-[2rem] border border-dashed border-slate-300 bg-white px-8 py-16 text-center" role="status">
+            <h3 className="text-xl font-semibold text-slate-950">Ainda há resultados para consultar</h3>
+            <p className="mt-3 text-sm text-slate-600">Carregue mais vagas para continuar a busca.</p>
+          </div>
+        ) : null}
+
         {showEmptyState ? (
           <div className="mt-8 rounded-[2rem] border border-dashed border-slate-300 bg-white px-8 py-16 text-center">
             <h3 className="text-xl font-semibold text-slate-950">{jobStatus === 'closed' ? 'Nenhuma vaga encerrada encontrada' : 'Nenhuma vaga disponível no momento'}</h3>
@@ -417,7 +426,7 @@ export function PublicJobsBoardView({
           </div>
         ) : null}
 
-        {hasMore && filteredJobs.length > 0 ? (
+        {hasMore && !isLoading ? (
           <div className="mt-10 flex justify-center">
             <button
               type="button"

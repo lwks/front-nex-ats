@@ -104,6 +104,18 @@ describe("job board normalization", () => {
     })
   })
 
+  it("shows a salary only when the vacancy allows it", () => {
+    const salaryOf = (job: Record<string, unknown>) =>
+      normalizeJobBoardPage({ data: { items: [{ id: "job", titulo: "Vaga", ...job }] } }).jobs[0].salary
+    const hidden = "Salário a combinar"
+
+    expect(salaryOf({ salario: "R$ 9.000" })).toBe(hidden)
+    expect(salaryOf({ salary: "9000", exibir_salario: false })).toBe(hidden)
+    expect(salaryOf({ salario: "R$ 9.000", exibir_salario: true })).toBe("R$ 9.000")
+    expect(salaryOf({ salary: "9000", show_salary: true })).toBe("9000")
+    expect(salaryOf({ exibir_salario: true })).toBe(hidden)
+  })
+
   it("falls back safely when salary and optional modal sections are absent", () => {
     const payload = {
       data: {

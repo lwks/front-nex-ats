@@ -6,14 +6,14 @@ import { getMcpCallback, getMcpConsentConfig, MCP_CONSENT_SCOPES, verifyMcpConse
 import { submitMcpConsent } from './actions'
 
 export const metadata = {
-  title: 'Conectar ClusterJobs Vagas',
+  title: 'Conectar ao ClusterJobs',
   robots: { index: false, follow: false },
   referrer: 'no-referrer' as const,
 }
 
 function InvalidConsent() {
   return <main className="mx-auto max-w-lg px-6 py-16">
-    <h1 className="text-2xl font-semibold">Conectar ClusterJobs Vagas</h1>
+    <h1 className="text-2xl font-semibold">Conectar ao ClusterJobs</h1>
     <p className="mt-4 text-muted-foreground">Solicitação inválida ou expirada. Reinicie a conexão no aplicativo.</p>
   </main>
 }
