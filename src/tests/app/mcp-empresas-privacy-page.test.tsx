@@ -19,7 +19,7 @@ describe('ClusterJobs Empresas privacy page', () => {
     const page = html()
 
     expect(page).toContain('O conector é somente leitura.')
-    expect(page).toContain('O acesso é restrito a contas de empresa cadastradas')
+    expect(page).toContain('O acesso é restrito a contas de empresa cadastradas no ClusterJobs.')
     expect(page).toContain('<strong>listar_minhas_vagas</strong>')
     expect(page).toContain('<strong>resumo_pipeline</strong>')
     expect(page).toContain('por etapa de uma vaga, sem dados pessoais')
