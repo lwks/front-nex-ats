@@ -215,14 +215,15 @@ function isZipCode(value?: string) {
 
 function formatSalary(job: ApiJob) {
   const shouldShowSalary = job.exibir_salario === true || job.show_salary === true
+
+  if (!shouldShowSalary) {
+    return "Salário a combinar"
+  }
+
   const explicitSalary = pickString(job.salario, job.salary)
 
   if (explicitSalary) {
     return explicitSalary
-  }
-
-  if (!shouldShowSalary) {
-    return "Salário a combinar"
   }
 
   const budget = isRecord(job.orcamento) ? job.orcamento : null

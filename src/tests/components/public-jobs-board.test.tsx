@@ -112,6 +112,28 @@ describe("PublicJobsBoardView", () => {
     expect(html).toContain("Nenhum resultado para essa busca")
   })
 
+  it("lets the visitor continue when a page is empty but there are more results", () => {
+    const html = renderToStaticMarkup(
+      <PublicJobsBoardView {...createViewProps({ jobs: [], hasMore: true })} />,
+    )
+
+    expect(html).toContain("Carregar mais vagas")
+    expect(html).toContain("Ainda há resultados para consultar")
+    expect(html).not.toContain("Nenhuma vaga disponível no momento")
+    expect(renderToStaticMarkup(
+      <PublicJobsBoardView {...createViewProps({ jobs: [], hasMore: true, jobStatus: "closed" })} />,
+    )).not.toContain("Nenhuma vaga encerrada encontrada")
+  })
+
+  it("keeps loading available when the loaded jobs do not match the search", () => {
+    const search = { query: "inexistente" }
+
+    expect(renderToStaticMarkup(<PublicJobsBoardView {...createViewProps(search)} />)).toContain("Carregar mais vagas")
+    expect(renderToStaticMarkup(
+      <PublicJobsBoardView {...createViewProps({ ...search, hasMore: false })} />,
+    )).not.toContain("Carregar mais vagas")
+  })
+
   it("renders error and empty states", () => {
     const errorHtml = renderToStaticMarkup(
       <PublicJobsBoardView {...createViewProps({ error: "Falha ao carregar vagas." })} />,
