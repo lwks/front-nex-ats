@@ -203,7 +203,7 @@ export function LoginPage() {
       {screen === 'login' && <>
         <h1 className="text-center text-3xl font-bold">Cluster</h1>
         <p className="mb-7 mt-1 text-center text-slate-600">
-          {mcpConsentPath(returnTo) ? 'Entre para conectar o ClusterJobs Vagas'
+          {mcpConsentPath(returnTo) ? 'Entre para conectar sua conta ao ClusterJobs'
             : biPagePath(returnTo) ? 'Entre na sua conta para acessar o BI'
             : returnTo ? 'Entre na sua conta para continuar a candidatura' : 'Entre na sua conta'}
         </p>
