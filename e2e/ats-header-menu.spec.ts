@@ -33,7 +33,7 @@ for (const viewport of [{ width: 320, height: 740 }, { width: 390, height: 844 }
   })
 }
 
-test('shows authorized BI below Relatorio in the company sidebar', async ({ page }) => {
+test('shows Banco de Talentos in the company sidebar regardless of BI access', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.route('**/api/empresa/contexto', route => route.fulfill({ json: { data: {
     modo: 'LEGADO', empresa: null, papel: null, permissoes: { operarVagas: true }, gestores: [],
@@ -53,22 +53,30 @@ test('shows authorized BI below Relatorio in the company sidebar', async ({ page
 
   const sidebar = page.getByRole('complementary')
   const bi = sidebar.getByRole('link', { name: 'BI', exact: true })
+  const talentBank = sidebar.getByRole('link', { name: 'Banco de Talentos', exact: true })
   await expect(bi).toBeVisible()
   await expect(bi).toHaveAttribute('href', '/bi')
+  await expect(talentBank).toBeVisible()
+  await expect(talentBank).toHaveAttribute('href', '/bi/candidatos')
+  expect(await talentBank.evaluate(link => link.previousElementSibling?.getAttribute('href'))).toBe('/bi')
   expect(await bi.evaluate(link => link.previousElementSibling?.getAttribute('href'))).toBe('/empresa/relatorio')
   await expect(page.getByRole('link', { name: 'BI', exact: true })).toHaveCount(1)
   await expect(page.locator('header a[href="/bi"]')).toHaveCount(0)
   await sidebar.getByRole('button', { name: 'Minimizar sidebar' }).click()
   await expect(bi).toBeVisible()
   await expect(bi).toHaveAccessibleName('BI')
+  await expect(talentBank).toBeVisible()
+  await expect(talentBank).toHaveAccessibleName('Banco de Talentos')
 
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('header a[href="/bi"]')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'BI', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Banco de Talentos', exact: true })).toHaveCount(0)
 
   await page.goto('/jobs/list')
   await page.waitForLoadState('networkidle')
   await expect(page.getByRole('link', { name: 'BI', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Banco de Talentos', exact: true })).toHaveCount(0)
 
   await page.setViewportSize({ width: 1280, height: 900 })
   allowed = false
@@ -76,4 +84,5 @@ test('shows authorized BI below Relatorio in the company sidebar', async ({ page
   await page.goto('/empresa/candidaturas')
   await denied
   await expect(page.getByRole('link', { name: 'BI', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Banco de Talentos', exact: true })).toBeVisible()
 })
