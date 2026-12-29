@@ -1,0 +1,95 @@
+name: Open PR to develop
+
+on:
+  push:
+    branches:
+      - feature/codex
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: auto-pr-develop
+  cancel-in-progress: false
+
+jobs:
+  ensure-pull-request:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Buscar histórico Git
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Encontrar ou abrir PR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          head=feature/codex
+          base=develop
+          pulls="repos/$GITHUB_REPOSITORY/pulls"
+
+          ensure_current_push() {
+            local remote_ref
+            remote_ref=$(git ls-remote --refs origin "refs/heads/$head")
+            if [[ ${remote_ref%%$'\t'*} != "$GITHUB_SHA" ]]; then
+              echo "Push ignorado porque $head mudou ou foi excluída."
+              exit 0
+            fi
+          }
+
+          find_open_pr() {
+            gh api --method GET "$pulls" \
+              -f state=open -f head="$GITHUB_REPOSITORY_OWNER:$head" -f base="$base" \
+              --jq 'map(select(.head.repo.id == .base.repo.id)) | .[0].html_url // empty'
+          }
+
+          ensure_current_push
+          existing_pr=$(find_open_pr)
+          if [[ -n "$existing_pr" ]]; then
+            printf 'PR já aberto em %s\n' "$existing_pr"
+            exit 0
+          fi
+
+          base_ref="refs/remotes/origin/$base"
+          git fetch --no-tags origin "+refs/heads/$base:$base_ref" "$GITHUB_SHA"
+          base_tree=$(git rev-parse "$base_ref^{tree}")
+
+          # Depois de um squash, os commits podem diferir sem que a integração mude a árvore.
+          if merged_tree=$(git merge-tree --write-tree "$base_ref" "$GITHUB_SHA"); then
+            if [[ "$merged_tree" == "$base_tree" ]]; then
+              echo "A integração já está incorporada em $base."
+              exit 0
+            fi
+          else
+            merge_status=$?
+            if [[ "$merge_status" != 1 ]]; then
+              echo "::error::git merge-tree falhou com código $merge_status."
+              exit "$merge_status"
+            fi
+            echo "A integração tem conflitos que precisam de revisão."
+          fi
+
+          ensure_current_push
+          if created_pr=$(gh api --method POST "$pulls" \
+            -f head="$head" -f base="$base" \
+            -f title="Integrar $head em $base" \
+            -f body="PR aberto automaticamente após um push em $head." \
+            -F draft=false --jq '.html_url' 2>&1); then
+            printf 'PR aberto em %s\n' "$created_pr"
+            exit 0
+          fi
+
+          # Outro usuário pode ter aberto o mesmo PR entre a consulta e a criação.
+          if existing_pr=$(find_open_pr) && [[ -n "$existing_pr" ]]; then
+            printf 'PR já aberto em %s\n' "$existing_pr"
+            exit 0
+          fi
+
+          echo "::error::Não foi possível abrir o PR."
+          printf '%s\n' "$created_pr" >&2
+          exit 1
