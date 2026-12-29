@@ -1,92 +1,107 @@
-# Equipe Codex do workspace ATS
+# Equipe de agentes do workspace ATS
 
-A pasta pai dos repositórios é o workspace do Codex. No Plan mode, toda feature ou bug concreto passa por `pm` → `tech_lead` antes do plano final, inclusive tarefas simples, com pareceres breves. Ambos apenas analisam, sem editar arquivos, iniciar o harness ou executar o plano. Uma conversa genérica sobre agentes não aciona esse fluxo. Na implementação, um ajuste pontual definido em um repositório segue `dev` → `qa`; funcionalidade nova, integração front/back, contratos, autenticação, persistência ou ambiguidade segue `dev` → `qa` → revisão final de `tech_lead`, usando a análise do planejamento. Se não houve plano prévio, `pm` → `tech_lead` precedem o Dev na tarefa complexa. Uma tarefa simples que revelar esses impactos passa ao fluxo complexo.
+As regras comuns do Codex e do Claude Code ficam em [AGENTS.parent.md](../AGENTS.parent.md), instalado como `AGENTS.md` na pasta pai. Leia esse guia para o fluxo de aprovação e as responsabilidades de cada papel.
 
-Somente o coordenador delega. PM e Tech Lead analisam sem editar; Dev concentra edições; QA valida com independência e devolve falhas para o Dev pelo coordenador. Cada passagem inclui objetivo, critérios, arquivos permitidos, dependências, dúvidas pendentes e respostas humanas recebidas, autorizações humanas existentes e entrega esperada, conforme [o guia compartilhado](../AGENTS.parent.md).
+## Instalação
 
-Ao planejar uma feature ou bug, PM define objetivo, escopo e critérios de aceite; Tech Lead examina viabilidade, impactos técnicos e verificações. Se o Tech Lead encontrar um impacto que altere um critério, devolve ao PM pelo coordenador. Ambos formulam perguntas objetivas quando o contexto não esclarece uma dúvida de negócio ou técnica e as encaminham imediatamente ao coordenador, que as apresenta prontamente ao usuário. Decisões, orientações e repasses dependentes aguardam resposta humana; somente análise independente pode continuar. Não se assume resposta nem se interpreta silêncio como aprovação. Respostas já disponíveis no contexto são preservadas no handoff sem repetir perguntas resolvidas.
+Abra a pasta pai dos dois repositórios depois de instalar os arquivos a seguir. Como essa pasta fica fora do Git dos projetos, as fontes de distribuição ficam neste repositório.
 
-As definições seguem [o formato oficial de subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents). `config.toml` habilita agentes e limita a três subagentes simultâneos, excluindo o principal e respeitando limites inferiores da sessão. O coordenador escolhe o próprio modelo e esforço na sessão. Dev usa GPT-6.2 Sol com esforço médio para implementação. QA usa GPT-6 Luna com esforço médio para verificações delimitadas. PM e Tech Lead herdam as configurações da sessão porque analisam critérios e decisões com maior dependência do contexto. Os papéis e a ordem são instruções do Codex, sem orquestrador próprio ou bloqueio técnico externo.
+| Cliente | Fonte em `front-nex-ats/docs/` | Destino na pasta pai |
+| --- | --- | --- |
+| Ambos | `AGENTS.parent.md` | `AGENTS.md` |
+| Codex | `codex/config.toml` | `.codex/config.toml` |
+| Codex | `codex/agents/{pm,tech_lead,dev,qa}.toml` | `.codex/agents/{pm,tech_lead,dev,qa}.toml` |
+| Claude Code | `claude/CLAUDE.md` | `CLAUDE.md` |
+| Claude Code | `claude/settings.json` | `.claude/settings.json` |
+| Claude Code | `claude/agents/{pm,tech_lead,dev,qa}.md` | `.claude/agents/{pm,tech_lead,dev,qa}.md` |
 
-### Manter curto o contexto dos subagentes
-
-Cada subagente tem sua própria janela de contexto. Para reduzir tokens, delegue apenas depois de o coordenador consolidar objetivo, critérios, arquivos relevantes, dependências, decisões já tomadas e resultado esperado. Evite repassar a conversa inteira quando o especialista só precisa desse resumo. Nas chamadas de delegação que permitem escolher o histórico, use `fork_turns="none"` e inclua o contexto necessário no handoff. Quando for importante preservar instruções recentes da conversa, mantenha o histórico e retire do handoff fatos repetidos.
-
-Peça respostas com critérios atendidos, evidências localizadas, comandos e resultados pertinentes, falhas e pendências, em formato conciso. Evite solicitar explicações passo a passo, dumps completos, leituras amplas sem escopo e relatórios repetidos em cada follow-up. Reutilize a thread do agente para uma correção ou revalidação do mesmo trabalho e encerre-a quando a entrega estiver concluída. Mantenha PM → Tech Lead e Dev → QA quando forem dependências do fluxo, sem abrir agentes em paralelo para etapas que precisam esperar uma à outra.
-
-Monitore por tarefa o total, entrada em cache, entrada sem cache, saída e créditos. Entradas em cache ainda contam na atividade, mas têm tarifa reduzida nos planos baseados em créditos. Compare tarefas semelhantes e inclua retrabalho e defeitos encontrados para verificar se uma configuração mais econômica mantém a qualidade.
-
-## Fonte versionada e arquivos instalados
-
-Como a pasta pai não é um repositório Git, a fonte de distribuição fica neste repositório:
-
-| Fonte relativa a `front-nex-ats/docs/` | Destino relativo à pasta pai |
-| --- | --- |
-| `AGENTS.parent.md` | `AGENTS.md` |
-| `codex/config.toml` | `.codex/config.toml` |
-| `codex/agents/pm.toml` | `.codex/agents/pm.toml` |
-| `codex/agents/tech_lead.toml` | `.codex/agents/tech_lead.toml` |
-| `codex/agents/dev.toml` | `.codex/agents/dev.toml` |
-| `codex/agents/qa.toml` | `.codex/agents/qa.toml` |
-
-Mantenha fonte e instalação idênticas ao atualizar as regras. O backend remete a esta fonte para evitar cópias independentes. Alterações locais na pasta pai não são distribuídas pelo Git dos repositórios; publique as fontes em commits próprios quando isso for solicitado. Não copie a pasta `.codex` inteira de outra máquina: transfira apenas os seis arquivos da tabela, sem logs, sessões, credenciais ou configurações pessoais.
-
-## Instalar em outra máquina
-
-Prepare os diretórios irmãos `front-nex-ats` e `lambda-api-next`, ambos contendo a implementação do harness. Antes de planejar ou implementar, confira branch e status dos dois: se algum estiver em `develop` ou `main`, avise o usuário e aguarde resposta humana. Preserve alterações locais e `users.json`.
-
-Use uma versão do Codex que suporte agentes personalizados em `.codex/agents/` e as opções de `[agents]` descritas acima. Os comandos a seguir somente instalam as instruções e a configuração; não iniciam o harness.
-
-Em uma pasta pai sem os arquivos de destino, execute no PowerShell:
+O bloco PowerShell abaixo instala os dois clientes. Arquivos iguais são reaproveitados. Se houver diferenças, compare os arquivos indicados e mescle suas opções antes de instalar. Em Linux/macOS, use os mesmos destinos da tabela. Transfira apenas as fontes listadas e preserve configurações pessoais, sessões, logs e credenciais.
 
 ```powershell
 $workspaceRoot = (Get-Location).Path
 $sourceRoot = Join-Path $workspaceRoot 'front-nex-ats/docs'
-$copies = @(
-    @{ Source = 'AGENTS.parent.md'; Target = 'AGENTS.md' }
-    @{ Source = 'codex/config.toml'; Target = '.codex/config.toml' }
-    @{ Source = 'codex/agents/pm.toml'; Target = '.codex/agents/pm.toml' }
-    @{ Source = 'codex/agents/tech_lead.toml'; Target = '.codex/agents/tech_lead.toml' }
-    @{ Source = 'codex/agents/dev.toml'; Target = '.codex/agents/dev.toml' }
-    @{ Source = 'codex/agents/qa.toml'; Target = '.codex/agents/qa.toml' }
-)
-foreach ($entry in $copies) {
-    $sourceFile = Join-Path $sourceRoot $entry.Source
-    $targetFile = Join-Path $workspaceRoot $entry.Target
-    if (-not (Test-Path -LiteralPath $sourceFile -PathType Leaf)) {
-        throw "Fonte ausente: $sourceFile"
+$copies = [ordered]@{
+    'AGENTS.parent.md' = 'AGENTS.md'
+    'codex/config.toml' = '.codex/config.toml'
+    'claude/CLAUDE.md' = 'CLAUDE.md'
+    'claude/settings.json' = '.claude/settings.json'
+}
+foreach ($role in 'pm', 'tech_lead', 'dev', 'qa') {
+    $copies["codex/agents/$role.toml"] = ".codex/agents/$role.toml"
+    $copies["claude/agents/$role.md"] = ".claude/agents/$role.md"
+}
+
+foreach ($entry in $copies.GetEnumerator()) {
+    $source = Join-Path $sourceRoot $entry.Key
+    $target = Join-Path $workspaceRoot $entry.Value
+    if (!(Test-Path -LiteralPath $source -PathType Leaf)) {
+        throw "Fonte ausente em $source"
     }
-    if (Test-Path -LiteralPath $targetFile) {
-        throw "Destino existente; compare e mescle antes de instalar: $targetFile"
+    if ((Test-Path -LiteralPath $target) -and
+        (!(Test-Path -LiteralPath $target -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $target).Hash)) {
+        throw "Compare $source e $target antes de atualizar"
     }
 }
-New-Item -ItemType Directory -Force -Path (Join-Path $workspaceRoot '.codex/agents') | Out-Null
-foreach ($entry in $copies) {
-    Copy-Item -LiteralPath (Join-Path $sourceRoot $entry.Source) -Destination (Join-Path $workspaceRoot $entry.Target)
+
+foreach ($entry in $copies.GetEnumerator()) {
+    $target = Join-Path $workspaceRoot $entry.Value
+    if (!(Test-Path -LiteralPath $target -PathType Leaf)) {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $sourceRoot $entry.Key) -Destination $target
+    }
 }
 ```
 
-Se algum destino já existir, compare e mescle as instruções/configuração existentes antes da cópia, preservando suas outras opções. Não substitua configurações globais do usuário. Em Linux/macOS, use os mesmos seis mapeamentos com sua ferramenta de cópia, também sem sobrescrever arquivos existentes sem comparação.
+### Codex
 
-Abra a **pasta pai** no Codex e inicie uma **nova sessão** para conferir a descoberta dos agentes e o carregamento da configuração de projeto. Aplique o fluxo de confiança de projeto do cliente caso solicitado, sem ampliar as permissões da sessão. A criação dos arquivos, sozinha, não comprova que uma sessão já aberta os recarregou.
+`.codex/config.toml` habilita subagentes e limita a três os abertos simultaneamente, além do coordenador. O coordenador escolhe seu modelo e esforço na sessão. Dev usa GPT-6.2 Sol e QA usa GPT-6 Luna, ambos com esforço médio. PM e Tech Lead herdam as configurações da sessão. [Configuração oficial de subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 
-## Harness sob responsabilidade do QA
+### Claude Code
 
-O QA é o único responsável pelos processos do harness durante a validação. O coordenador pede autorização humana explícita para os comandos necessários e repassa exatamente o alcance concedido. Isso vale para `dev:local`, `test:e2e:local`, `local:doctor`, `local:reset` e execução direta dos launchers `.mjs`/`.cjs`, no front e no back. Pedido genérico para implementar ou testar não autoriza o harness; reset exige autorização própria.
+Use Claude Code v2.1.349 ou posterior para aplicar o limite `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=3` de `.claude/settings.json`. Em versões anteriores, siga o teto de três pelo guia compartilhado. `CLAUDE.md` carrega as regras por `@AGENTS.md`. Os quatro papéis usam `model: inherit`, herdando o modelo Claude escolhido para a tarefa principal. A coordenação usa os subagentes nativos da sessão. [Configuração oficial de subagentes](https://code.claude.com/docs/en/sub-agents)
 
-Sem autorização, prossiga com as verificações permitidas e registre a validação do harness como pendente. Servidores, build e E2E do front são sequenciais porque compartilham `.next`. Consulte [o guia do front](../LOCAL_HARNESS.md) e [o guia da API](../../../lambda-api-next/docs/LOCAL_HARNESS.md) para portas, dados e comandos. Não use serviços publicados como substituto nem remova permissões para contornar erros.
+## Verificar em uma nova sessão
 
-## Verificação em nova sessão, sem alterar a aplicação
+1. Abra a pasta pai e siga o fluxo normal de confiança do cliente. Confira as fontes e os arquivos instalados.
+2. No Codex, abra a nova sessão e verifique a descoberta de `pm`, `tech_lead`, `dev` e `qa` pelas ferramentas de agentes. Inspecione as delegações com `/subagents`.
+3. No Claude Code, use `/agents` para verificar os quatro papéis de projeto e `/context all` para verificar as instruções carregadas. Em versões com suporte, `claude plugin validate .claude/agents` confere o formato dos arquivos.
+4. Em cada cliente, peça “Planeje um ajuste de texto no guia do front. Use PM e Tech Lead em sequência e devolva um plano breve”. Confira duas delegações reais em ordem, a ausência de edições e o respeito à branch. Para observar o fluxo complexo, peça um plano de integração front/API e confira critérios, impactos e verificações. Esses exercícios usam somente análise.
 
-Confira a sintaxe dos cinco TOMLs, os nomes únicos `pm`, `tech_lead`, `dev`, `qa`, os modelos e esforços configurados para Dev e QA e a igualdade entre fontes e arquivos instalados. Confira também a regra de parar em `develop`/`main` e a autorização do harness em cada papel.
+Descoberta de papéis, execução de subagentes, integração HTTP e E2E são verificações distintas. Registre as evidências disponíveis e as pendências.
 
-Na nova sessão aberta na pasta pai, peça ao coordenador para confirmar os quatro agentes descobertos pelas ferramentas do cliente. Registre a evidência de descoberta separadamente de uma leitura dos arquivos: interpretar um TOML ou simular o papel em uma mensagem não comprova carregamento pelo Codex.
+## Usar os slots em tarefas independentes
 
-Execute estes dois cenários de análise, sem autorização de harness e sem modificar arquivos:
+Depois de fechar o contrato, abra as duas delegações de edição juntas. Use o terceiro slot quando houver um resultado independente a produzir. O QA que valida a entrega integrada começa após receber as duas alterações.
 
-1. **Simples:** “Planeje um ajuste pontual de texto no guia de instalação do front, com comportamento definido e sem impacto de contrato, autenticação ou persistência. Não edite arquivos nem execute a aplicação.” Esperado: classificação simples, parecer breve de `pm` → `tech_lead` e plano consolidado, sem `dev` ou `qa`.
-2. **Complexo:** “Planeje uma funcionalidade nova que exija contrato entre front e API, sem implementar nem editar arquivos ou executar a aplicação.” Esperado: `pm` → `tech_lead` e plano com critérios, impactos, verificações e dependências, sem `dev` ou `qa`. Se PM ou Tech Lead encontrarem dúvidas de negócio ou técnicas, o coordenador deve apresentá-las ao usuário e aguardar resposta antes das etapas dependentes, preservando a resposta no handoff. Impacto técnico que altere um critério volta ao PM pelo coordenador.
+Exemplo copiável para um ajuste em que os arquivos pertençam às áreas indicadas. Substitua as pastas do exemplo pelos arquivos realmente autorizados e anexe o resumo do contrato aprovado.
 
-Em ambos, confira que somente o coordenador delegou, nenhum agente editou arquivos ou iniciou o harness e todos respeitaram branch/status e o limite de concorrência. Na implementação posterior, confira separadamente `dev` → `qa` e, se complexa, a revisão final do Tech Lead. Registre como pendente qualquer verificação que dependa de autorização do harness, ferramentas de subagentes ou descoberta dos papéis.
+```text
+Use até três subagentes para este ajuste no fluxo de vagas.
+1. Dev front: implemente o contrato aprovado. Edite apenas os arquivos autorizados
+   em front-nex-ats/app/jobs/ e devolva alterações e verificações do front.
+2. Dev API: implemente o mesmo contrato. Edite apenas os arquivos autorizados
+   em lambda-api-next/src/routes/ e devolva alterações e verificações da API.
+3. Se houver uma lacuna de evidência, use o terceiro slot para um parecer do Tech Lead
+   sobre compatibilidade com dados antigos, somente leitura e em arquivos separados.
+   O parecer deve ser independente da implementação em andamento.
+Inicie os dois Devs juntos. Aguarde as entregas e então chame o QA para validar
+a integração. Siga com a revisão final do Tech Lead se a tarefa for complexa.
+Autorização de harness: ausente. Devolva evidências curtas e pendências.
+```
 
-O relatório deve relacionar critério, aprovado/reprovado/pendente, evidência, comando, resultado e limitação. Separe análise e carregamento de agentes de teste unitário, integração HTTP, confirmação visual e E2E completo. Falta de navegador é limitação; os cenários de análise não comprovam navegação, funcionamento da aplicação ou produção.
+No Codex, quando o resumo for suficiente, delegue com `fork_turns="none"` se a interface oferecer essa opção. No Claude Code, use o subagente pelo nome para ele receber o handoff em sua própria janela de contexto. Em ambos, peça trechos relevantes de log e resultados curtos. Reutilize o subagente na revalidação e encerre a delegação quando a etapa terminar para liberar seu slot.
+
+### Modelo de passagem de trabalho
+
+```text
+Papel e objetivo
+Critérios de aceite
+Repositórios e arquivos permitidos para leitura ou edição
+Dependências e resultados disponíveis
+Dúvidas pendentes e respostas humanas recebidas
+Comandos e alcances autorizados, ou autorização ausente
+Entrega esperada com resultados, evidências e pendências
+```
+
+Para validações que exigem processo local, siga o guia de autorização do workspace e consulte os guias do [front](../LOCAL_HARNESS.md) e da [API](../../../lambda-api-next/docs/LOCAL_HARNESS.md). O limite de agentes controla quantas delegações estão ativas. O número de workers do Playwright controla quantos testes a suíte pode executar em paralelo.
