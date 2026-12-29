@@ -17,13 +17,18 @@ async function createSharedJob(page: Page) {
 }
 
 test('peer consults, Hiring Manager edits assignments, recruiter accesses only assigned vacancies', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120_000)
+  // This scenario spans several pages and browser contexts and takes ~1.6–1.8 min
+  // on the harness with `next dev`; cold compilation used to exceed 120 s.
+  test.setTimeout(240_000)
   await signIn(page, 'manager-a')
   const { id, title } = await createSharedJob(page)
   await page.reload()
   await page.getByRole('button').filter({ hasText: title }).click()
-  await expect(page.getByText('Gestor Bruno Local', { exact: false }).first()).toBeVisible()
-  await expect(page.getByText('Recrutador Local', { exact: false }).first()).toBeVisible()
+  // The responsible names also appear as hidden <option>s in the pipeline filters,
+  // so assert on the vacancy information panel instead of the first text match.
+  const information = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Informações da vaga', exact: true }) })
+  await expect(information.locator('p').filter({ hasText: /^Hiring Manager:/ }).first()).toHaveText('Hiring Manager: Gestor Bruno Local')
+  await expect(information.locator('p').filter({ hasText: /^Recruiter:/ }).first()).toHaveText('Recruiter: Recrutador Local')
   await expect(page.getByRole('button', { name: 'Trocar responsável', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Editar vaga', exact: true })).toHaveCount(0)
   expect((await page.request.put(`/api/jobs/${id}`, { data: { titulo: 'forged', versao_responsaveis: 0 } })).status()).toBe(403)

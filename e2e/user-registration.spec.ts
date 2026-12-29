@@ -46,14 +46,17 @@ test("opens the candidate registration flow", async ({ page }) => {
 
 test("limits vacancy team selection to three teams from the selected area", async ({ page }) => {
   await signIn(page, 'company')
+  // The form renders only after the company context resolves. Do not wait for
+  // networkidle: the shell's BI link leaves its 403 response body unread, so
+  // Playwright keeps that request in flight and the page never becomes idle.
   await page.goto("/jobs/create")
-  await page.waitForLoadState('networkidle')
+  await expect(page.locator("#area")).toBeVisible()
   const areaRequests: string[] = []
   page.on("request", (request) => {
     if (request.url().includes("/areas")) areaRequests.push(request.url())
   })
   await page.reload()
-  await page.waitForLoadState('networkidle')
+  await expect(page.locator("#area")).toBeVisible()
 
   await page.locator("#area").click()
   await expect(page.locator("#area").locator("xpath=..").getByRole("checkbox")).toHaveCount(13)
