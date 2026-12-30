@@ -20,4 +20,11 @@ describe("AtsSidebar", () => {
     expect(html).toContain("Indicadores operacionais")
     expect(html).not.toContain('href="/bi"')
   })
+
+  it("always renders the talent bank link in the company sidebar", () => {
+    const html = renderToStaticMarkup(<AtsSidebar activeItem="ats" />)
+
+    expect(html).toContain('href="/bi/candidatos"')
+    expect(html).toContain('aria-label="Banco de Talentos"')
+  })
 })

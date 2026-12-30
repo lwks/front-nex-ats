@@ -78,7 +78,7 @@ Importante: nao versione segredos reais em `.env.local`.
 - `/empresa/candidaturas/:id`: detalhes de uma candidatura da vaga da Empresa autenticada, com o retrato dos dados enviados, indicações, etapa, anotações e CV
 - `/empresa/relatorio`: indicadores operacionais para Empresa autenticada
 - `/bi`: dashboard de recrutamento, indicadores globais e exportação CSV para contas autorizadas no BI.
-- `/bi/candidatos`: busca de candidatos com filtros, paginação e perfil detalhado para contas autorizadas no BI. O currículo é exibido apenas como metadados.
+- `/bi/candidatos`: busca de candidatos com filtros, paginação e perfil detalhado para contas autorizadas no BI. O currículo é exibido apenas como metadados. O menu lateral das contas de empresa, incluindo recrutadores, mostra sempre o link **Banco de Talentos** para esta rota; a página mantém a verificação de acesso ao BI.
 
 As duas páginas validam o acesso pelo backend e mostram o horário da última coleta. Configure `NEXT_PUBLIC_API_BASE_URL` explicitamente com a URL da API ATS que oferece os endpoints de BI e configure `BI_ALLOWED_USER_SUBS` na API. Os agregados de autenticação podem estar indisponíveis enquanto os demais indicadores continuam visíveis.
 

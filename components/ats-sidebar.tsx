@@ -15,6 +15,7 @@ import {
   Handshake,
   LineChart,
   Lock,
+  Search,
   Users,
 } from "lucide-react"
 
@@ -129,6 +130,14 @@ export function AtsSidebar({ activeItem }: AtsSidebarProps) {
             <ChevronRight className="ml-auto size-4 shrink-0" aria-hidden="true" />
           </> : null}
         </BiAccessLink>
+
+        <Link href="/bi/candidatos" aria-label="Banco de Talentos" prefetch={false} className={`${navigationClass} ${inactiveClass}`}>
+          <Search className="size-5 shrink-0" aria-hidden="true" />
+          {!isSidebarCollapsed ? <>
+            <span className="block font-medium">Banco de Talentos</span>
+            <ChevronRight className="ml-auto size-4 shrink-0" aria-hidden="true" />
+          </> : null}
+        </Link>
 
         {blockedModules.map((module) => {
           const Icon = module.icon
