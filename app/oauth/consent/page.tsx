@@ -51,14 +51,21 @@ export default async function McpConsentPage({ searchParams }: {
     <h1 className="text-2xl font-semibold">{empresas ? 'Conectar ClusterJobs Empresas' : 'Conectar ClusterJobs Vagas'}</h1>
     {empresas
       ? <p className="mt-4"><strong>{details.client.name}</strong> solicita acesso para consultar as vagas da sua empresa e os candidatos dessas vagas (somente leitura).</p>
-      : <p className="mt-4"><strong>{details.client.name}</strong> solicita acesso para consultar vagas públicas abertas do ClusterJobs.</p>}
+      : <>
+        <p className="mt-4"><strong>{details.client.name}</strong> solicita acesso para consultar vagas públicas abertas do ClusterJobs.</p>
+        <p className="mt-3 text-muted-foreground">Contas de candidato também podem enviar candidaturas, sempre com confirmação no chat para cada vaga.</p>
+      </>}
     {details.scopes.includes('openid') && <p className="mt-3 text-muted-foreground">A conexão confirma sua identidade com o escopo OpenID.</p>}
     {details.scopes.includes('offline_access') && <p className="mt-3 text-muted-foreground">{empresas
       ? 'O aplicativo pode renovar o acesso à consulta depois que você sair desta página.'
-      : 'O aplicativo pode renovar o acesso à busca depois que você sair desta página.'}</p>}
+      : 'O aplicativo pode renovar o acesso à busca e, em contas de candidato, à candidatura depois que você sair desta página.'}</p>}
     {empresas && <p className="mt-3 text-muted-foreground">
       Veja como os dados são tratados na{' '}
       <Link className="text-primary underline underline-offset-4" href="/mcp/empresas/privacidade">política de privacidade do ClusterJobs Empresas</Link>.
+    </p>}
+    {!empresas && <p className="mt-3 text-muted-foreground">
+      Veja como os dados são tratados na{' '}
+      <Link className="text-primary underline underline-offset-4" href="/mcp/privacidade">política de privacidade do ClusterJobs Vagas</Link>.
     </p>}
     <form action={submitMcpConsent} className="mt-8 flex flex-wrap gap-3">
       <input type="hidden" name="authorization_id" value={authorizationId} />

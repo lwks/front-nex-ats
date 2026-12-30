@@ -5,7 +5,7 @@ const serverUrl = 'https://qqkukhkx3ee4of2muxjlb7f3l40qeari.lambda-url.us-east-1
 
 export const metadata: Metadata = {
   title: 'ClusterJobs Vagas | Como conectar e buscar vagas',
-  description: 'Conecte sua conta do ClusterJobs e consulte vagas públicas abertas no Claude ou no Codex.',
+  description: 'Conecte sua conta do ClusterJobs, consulte vagas públicas abertas e envie candidaturas no Claude ou no Codex.',
 }
 
 export default function McpPage() {
@@ -18,8 +18,9 @@ export default function McpPage() {
           com MCP e abra a página oficial de candidatura.
         </p>
         <p>
-          A consulta é somente leitura: o conector não envia candidaturas nem altera dados. A candidatura é feita no
-          site do ClusterJobs, pelo link oficial da vaga.
+          Com uma conta de candidato, você também pode se candidatar pelo próprio chat, usando o perfil e o currículo
+          salvos no site. Cada candidatura só é enviada depois que você vê o resumo e responde &quot;sim&quot; para
+          aquela vaga. Se preferir, continue se candidatando no site do ClusterJobs, pelo link oficial da vaga.
         </p>
       </header>
 
@@ -27,6 +28,11 @@ export default function McpPage() {
         <h2 id="requisitos" className="text-xl font-semibold">O que você precisa</h2>
         <ul className="ml-5 list-disc space-y-3">
           <li>Uma conta no ClusterJobs. Qualquer conta consegue conectar e buscar vagas.</li>
+          <li>
+            Para se candidatar pelo assistente, uma conta de candidato com o perfil e o currículo salvos em{' '}
+            <Link className="text-primary underline underline-offset-4" href="/meu-perfil">Meu perfil</Link>{' '}
+            e o termo de privacidade em dia.
+          </li>
           <li>
             Um aplicativo de IA compatível com MCP, como o Claude ou o Codex. Na configuração manual, o aplicativo
             precisa de um cliente OAuth registrado no ClusterJobs.
@@ -46,7 +52,10 @@ export default function McpPage() {
             Sem um cliente OAuth registrado, a conexão não é concluída. Em caso de dúvida, fale com o suporte.
           </li>
           <li>Entre com sua conta no site oficial do ClusterJobs.</li>
-          <li>Revise e confirme as autorizações de consulta pedidas para o aplicativo.</li>
+          <li>
+            Revise e confirme as autorizações pedidas para o aplicativo. Contas de candidato também autorizam o envio
+            de candidaturas.
+          </li>
           <li>Volte ao Claude ou ao Codex e faça a primeira busca.</li>
         </ol>
         <code className="block break-all rounded-md border bg-muted px-4 py-3 text-sm">{serverUrl}</code>
@@ -91,6 +100,41 @@ export default function McpPage() {
         <blockquote className="rounded-md border-l-4 border-primary bg-muted px-4 py-3">
           Mostre a próxima página com os mesmos filtros.
         </blockquote>
+        <blockquote className="rounded-md border-l-4 border-primary bg-muted px-4 py-3">
+          Quero me candidatar à segunda vaga da lista.
+        </blockquote>
+      </section>
+
+      <section aria-labelledby="candidatura-assistente" className="space-y-4">
+        <h2 id="candidatura-assistente" className="text-xl font-semibold">Como se candidatar pelo assistente</h2>
+        <ol className="ml-5 list-decimal space-y-3">
+          <li>Busque as vagas e diga ao assistente em qual delas quer se candidatar.</li>
+          <li>
+            Informe a pretensão salarial quando o assistente pedir. Ela é obrigatória em cada vaga e o ClusterJobs não
+            sugere valores de pretensão. Se quiser, escreva também uma mensagem para a empresa.
+          </li>
+          <li>
+            O assistente prepara a candidatura com <strong>preparar_candidatura</strong> e mostra um resumo: a vaga, a
+            empresa, o local, o nome do arquivo do currículo, a pretensão, a mensagem e as categorias de dados que
+            serão enviadas à empresa.
+          </li>
+          <li>
+            Responda &quot;sim&quot; no chat para enviar aquela candidatura. Só então o assistente usa{' '}
+            <strong>confirmar_candidatura</strong>. Cada &quot;sim&quot; vale para uma única vaga, e o resumo vale por
+            10 minutos: depois disso, peça um novo preparo.
+          </li>
+          <li>
+            Acompanhe a candidatura em{' '}
+            <Link className="text-primary underline underline-offset-4" href="/minhas-candidaturas">
+              Minhas candidaturas
+            </Link>
+            , no site do ClusterJobs.
+          </li>
+        </ol>
+        <p>
+          Se faltar o perfil ou o currículo, ou se o termo de privacidade estiver vencido, o assistente devolve o link
+          do site para você resolver e tentar de novo. Contas de empresa não se candidatam.
+        </p>
       </section>
 
       <section aria-labelledby="limites" className="space-y-4">
@@ -107,12 +151,25 @@ export default function McpPage() {
             Cidade e UF correspondem à localização cadastrada na vaga, inclusive nas vagas com modalidade remoto.
           </li>
           <li>Só aparecem vagas abertas e públicas. A resposta não traz descrição, salário nem data da vaga.</li>
-          <li>A conexão não dá acesso a currículos, perfis privados nem candidaturas.</li>
+          <li>
+            A busca não dá acesso a currículos nem a perfis privados. Na candidatura, o resumo mostra o nome do
+            arquivo do currículo, mas não traz seu nome, seu contato nem sua cidade. O nome do arquivo pode conter o
+            seu nome.
+          </li>
+          <li>A pretensão salarial é obrigatória em cada candidatura pelo assistente.</li>
+          <li>
+            Cada conta pode enviar até 5 candidaturas por dia pelo assistente, contadas pelo horário de Brasília.
+            Depois disso, continue pelo site.
+          </li>
+          <li>
+            Se você já usava o ClusterJobs Vagas antes da candidatura pelo assistente, desconecte e conecte de novo
+            para conceder a nova permissão.
+          </li>
         </ul>
       </section>
 
       <section aria-labelledby="candidatura" className="space-y-4">
-        <h2 id="candidatura" className="text-xl font-semibold">Como se candidatar</h2>
+        <h2 id="candidatura" className="text-xl font-semibold">Como se candidatar pelo site</h2>
         <ol className="ml-5 list-decimal space-y-3">
           <li>Abra o link oficial da vaga mostrado na resposta. A candidatura é concluída no site do ClusterJobs.</li>
           <li>

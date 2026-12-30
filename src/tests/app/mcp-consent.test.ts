@@ -152,8 +152,10 @@ describe('ClusterJobs MCP OAuth consent', () => {
       const html = await renderPage()
       expect(html).toContain('<h1 class="text-2xl font-semibold">Conectar ClusterJobs Vagas</h1>')
       expect(html).toContain('<strong>Cliente de teste</strong> solicita acesso para consultar vagas públicas abertas do ClusterJobs.')
+      expect(html).toContain('Contas de candidato também podem enviar candidaturas, sempre com confirmação no chat para cada vaga.')
       expect(html).toContain('A conexão confirma sua identidade com o escopo OpenID.')
-      expect(html).toContain('O aplicativo pode renovar o acesso à busca depois que você sair desta página.')
+      expect(html).toContain('O aplicativo pode renovar o acesso à busca e, em contas de candidato, à candidatura depois que você sair desta página.')
+      expect(html).toContain('<a class="text-primary underline underline-offset-4" href="/mcp/privacidade">política de privacidade do ClusterJobs Vagas</a>')
       expect(html).not.toMatch(/Empresas|\/mcp\/empresas\/privacidade|somente leitura/)
     })
 
@@ -164,8 +166,9 @@ describe('ClusterJobs MCP OAuth consent', () => {
       expect(html).toContain('Conectar ClusterJobs Empresas')
       expect(html).toContain('<strong>Cliente de teste</strong> solicita acesso para consultar as vagas da sua empresa e os candidatos dessas vagas (somente leitura).')
       expect(html).toContain('O aplicativo pode renovar o acesso à consulta depois que você sair desta página.')
-      expect(html).toContain('href="/mcp/empresas/privacidade"')
-      expect(html).not.toMatch(/ClusterJobs Vagas|vagas públicas abertas/)
+      expect(html).toContain('<a class="text-primary underline underline-offset-4" href="/mcp/empresas/privacidade">política de privacidade do ClusterJobs Empresas</a>')
+      expect(html).not.toContain('href="/mcp/privacidade"')
+      expect(html).not.toMatch(/ClusterJobs Vagas|vagas públicas abertas|enviar candidaturas/)
     })
 
     it('aprova a solicitação do cliente Empresas pelo mesmo fluxo verificado', async () => {

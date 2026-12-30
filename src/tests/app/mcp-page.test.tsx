@@ -5,14 +5,25 @@ import McpPage, { metadata } from '@/app/mcp/page'
 const html = () => renderToStaticMarkup(<McpPage />)
 
 describe('ClusterJobs Vagas documentation page', () => {
-  it('identifies the connector as read-only and mentions Claude and Codex', () => {
+  it('presents search and chat applications, mentions Claude and Codex and drops the read-only claim', () => {
     const page = html()
 
     expect(metadata.title).toBe('ClusterJobs Vagas | Como conectar e buscar vagas')
     expect(metadata.description).toContain('no Claude ou no Codex')
+    expect(metadata.description).toContain('envie candidaturas')
     expect(page).toContain('>ClusterJobs Vagas</h1>')
-    expect(page).toContain('A consulta é somente leitura')
+    expect(page).toContain('Com uma conta de candidato, você também pode se candidatar pelo próprio chat')
+    expect(page).toContain('Cada candidatura só é enviada depois que você vê o resumo e responde &quot;sim&quot;')
+    expect(`${page} ${metadata.description}`).not.toMatch(/somente leitura|não envia candidaturas/)
+  })
+
+  it('lists the requirements to search and to apply through the assistant', () => {
+    const page = html()
+
     expect(page).toContain('Uma conta no ClusterJobs. Qualquer conta consegue conectar e buscar vagas.')
+    expect(page).toContain('Para se candidatar pelo assistente, uma conta de candidato com o perfil e o currículo salvos em')
+    expect(page).toContain('href="/meu-perfil"')
+    expect(page).toContain('e o termo de privacidade em dia.')
   })
 
   it('shows the sections in the documented order', () => {
@@ -24,11 +35,12 @@ describe('ClusterJobs Vagas documentation page', () => {
       ['conectar', 'Como conectar'],
       ['ferramentas', 'O que dá para consultar'],
       ['exemplos', 'Exemplos de perguntas'],
+      ['candidatura-assistente', 'Como se candidatar pelo assistente'],
       ['limites', 'Limites'],
-      ['candidatura', 'Como se candidatar'],
+      ['candidatura', 'Como se candidatar pelo site'],
       ['suporte', 'Suporte'],
     ])
-    expect(page.indexOf('A consulta é somente leitura')).toBeLessThan(page.indexOf('id="requisitos"'))
+    expect(page.indexOf('se candidatar pelo próprio chat')).toBeLessThan(page.indexOf('id="requisitos"'))
   })
 
   it('offers the directory first and the server address below the manual steps', () => {
@@ -41,7 +53,8 @@ describe('ClusterJobs Vagas documentation page', () => {
     expect(page).toContain('Se não aparecer, abra a configuração de conectores ou servidores MCP e use o endereço abaixo.')
     expect(page).toContain('Sem um cliente OAuth registrado, a conexão não é concluída.')
     expect(page).toContain('Entre com sua conta no site oficial do ClusterJobs.')
-    expect(page).toContain('Revise e confirme as autorizações')
+    expect(page).toContain('Revise e confirme as autorizações pedidas para o aplicativo.')
+    expect(page).toContain('Contas de candidato também autorizam o envio de candidaturas.')
     expect(page).toContain('Volte ao Claude ou ao Codex')
 
     const address = '>https://qqkukhkx3ee4of2muxjlb7f3l40qeari.lambda-url.us-east-1.on.aws/mcp</code>'
@@ -49,7 +62,7 @@ describe('ClusterJobs Vagas documentation page', () => {
     expect(page.indexOf('</ol>')).toBeLessThan(page.indexOf(address))
   })
 
-  it('describes the search tool, its filters and the three example questions', () => {
+  it('describes the search tool, its filters and the example questions', () => {
     const page = html()
 
     for (const name of ['buscar_vagas', 'palavra_chave', 'cidade', 'uf', 'modalidade']) {
@@ -61,6 +74,7 @@ describe('ClusterJobs Vagas documentation page', () => {
       'Busque vagas de Analista de Dados em São Paulo, SP, com modalidade presencial.',
       'Liste as vagas abertas com modalidade remoto.',
       'Mostre a próxima página com os mesmos filtros.',
+      'Quero me candidatar à segunda vaga da lista.',
     ]) {
       expect(page).toContain(`>${example}</blockquote>`)
     }
@@ -74,10 +88,45 @@ describe('ClusterJobs Vagas documentation page', () => {
     expect(page).toContain('próxima página mantendo os mesmos filtros')
     expect(page).toContain('Na modalidade, use uma destas palavras: remoto, híbrido ou presencial.')
     expect(page).toContain('A resposta não traz descrição, salário nem data da vaga.')
-    expect(page).toContain('A conexão não dá acesso a currículos, perfis privados nem candidaturas.')
+    expect(page).toContain('A busca não dá acesso a currículos nem a perfis privados.')
+    expect(page).toContain('o resumo mostra o nome do arquivo do currículo, mas não traz seu nome, seu contato nem sua cidade.')
+    expect(page).toContain('O nome do arquivo pode conter o seu nome.')
+    expect(page).not.toContain('A conexão não dá acesso a currículos, perfis privados nem candidaturas.')
   })
 
-  it('explains how to apply through the official job link', () => {
+  it('states the salary, daily and reconnection limits of applications through the assistant', () => {
+    const page = html()
+    const limits = page.slice(page.indexOf('id="limites"'), page.indexOf('id="candidatura"'))
+
+    expect(limits).toContain('A pretensão salarial é obrigatória em cada candidatura pelo assistente.')
+    expect(limits).toContain('Cada conta pode enviar até 5 candidaturas por dia pelo assistente, contadas pelo horário de Brasília.')
+    expect(limits).toContain('Depois disso, continue pelo site.')
+    expect(limits).toContain('desconecte e conecte de novo para conceder a nova permissão.')
+  })
+
+  it('explains how to apply through the assistant with a per-job confirmation', () => {
+    const page = html()
+    const section = page.slice(page.indexOf('id="candidatura-assistente"'), page.indexOf('id="limites"'))
+
+    expect(section).toContain('Busque as vagas e diga ao assistente em qual delas quer se candidatar.')
+    expect(section).toContain('Informe a pretensão salarial quando o assistente pedir.')
+    expect(section).toContain('Ela é obrigatória em cada vaga e o ClusterJobs não sugere valores de pretensão.')
+    expect(section).not.toContain('o assistente não sugere valores')
+    expect(section).toContain('Se quiser, escreva também uma mensagem para a empresa.')
+    expect(section).toContain('<strong>preparar_candidatura</strong>')
+    expect(section).toContain('o nome do arquivo do currículo, a pretensão, a mensagem e as categorias de dados')
+    expect(section).toContain('Responda &quot;sim&quot; no chat para enviar aquela candidatura.')
+    expect(section).toContain('<strong>confirmar_candidatura</strong>')
+    expect(section).toContain('Cada &quot;sim&quot; vale para uma única vaga')
+    expect(section).toContain('o resumo vale por 10 minutos')
+    expect(section).toContain('href="/minhas-candidaturas"')
+    expect(section).toContain('o termo de privacidade estiver vencido, o assistente devolve o link do site')
+    expect(section).toContain('Contas de empresa não se candidatam.')
+    expect(section.indexOf('preparar_candidatura')).toBeLessThan(section.indexOf('confirmar_candidatura'))
+    expect(section.indexOf('confirmar_candidatura')).toBeLessThan(section.indexOf('/minhas-candidaturas'))
+  })
+
+  it('keeps explaining how to apply through the official job link', () => {
     const page = html()
 
     expect(page).toContain('Abra o link oficial da vaga mostrado na resposta.')
