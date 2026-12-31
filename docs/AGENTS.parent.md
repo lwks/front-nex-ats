@@ -19,7 +19,8 @@ Abra a pasta pai dos repositórios no cliente de agentes. Os repositórios irmã
 
 - No fluxo complexo, depois de PM → Tech Lead, o coordenador divide o plano em tickets com a skill `to-tickets`, em `.claude/skills/to-tickets/SKILL.md` com fonte em `front-nex-ats/docs/claude/skills/to-tickets/`. No Codex, leia esse arquivo como guia. A regra vale para tarefas no front, na API ou em ambos. Os tickets são aprovados junto com o plano.
 - Após a aprovação, o coordenador grava um único `TICKETS-<feature>.md` nesta pasta pai, fora dos repositórios e dos commits. Ele distribui os tickets aos papéis e atualiza status e evidências. Subagentes recebem o ticket na passagem e não editam o arquivo.
-- Depois do QA e da revisão final do Tech Lead, o coordenador apresenta o resumo. Com a confirmação do usuário, transfere as pendências permanentes e apaga o arquivo.
+- Depois do QA e da revisão final do Tech Lead, o coordenador apresenta o resumo. Com a confirmação do usuário, transfere as pendências permanentes e move o arquivo para `tickets-concluidos/`, nesta pasta pai e fora dos commits.
+- `tickets-concluidos/` guarda o histórico das entregas. Consulte-o para entender decisões e contratos anteriores. Não edite esses arquivos, salvo pedido do usuário.
 
 ## Harness e validação
 
