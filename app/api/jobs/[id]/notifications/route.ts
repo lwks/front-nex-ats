@@ -53,6 +53,12 @@ export async function POST(request: Request, context: Context) {
       })
       const payload = await response.json().catch(() => null)
       if (response.ok && payload?.data?.status === 'skipped') return json(payload)
+      if (response.status === 429) {
+        const retryAfter = response.headers.get('Retry-After')
+        return NextResponse.json({ message: payload?.message || 'Limite diário de e-mails atingido. Tente novamente amanhã.' }, {
+          status: 429, headers: { 'Cache-Control': 'private, no-store', ...(retryAfter ? { 'Retry-After': retryAfter } : {}) },
+        })
+      }
       if ([400, 401, 403, 404, 409, 503].includes(response.status)) return json({ message: payload?.message || 'Envio não autorizado ou indisponível.' }, response.status)
       if (response.status === 202 && payload?.data?.status === 'accepted') return json({ data: { status: 'accepted', message: 'Aceito pelo serviço de e-mail.' } })
       if (response.ok || (response.status >= 500 && response.status !== 503)) return json({ data: { status: 'unknown', message: 'Aceite incerto. Confira os registros da Brevo antes de reenviar.' } })

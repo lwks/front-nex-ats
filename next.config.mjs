@@ -8,6 +8,47 @@ if (process.env.HARNESS_MODE === 'local') {
   }
 }
 
+// Private CV bucket that receives the browser's presigned PUT (lambda-api-next README: CV_S3_BUCKET=cluster, AWS_REGION=us-east-1).
+const CV_UPLOAD_ORIGIN = 'https://cluster.s3.us-east-1.amazonaws.com'
+const GLOBAL_HEADERS_SOURCE = '/:path((?!api/candidates/(?!me/)[^/]+/cv-download$).*)'
+
+function originOf(value) {
+  try { return value ? new URL(value).origin : undefined } catch { return undefined }
+}
+
+function reportOnlyContentSecurityPolicy(env = process.env) {
+  const connect = ["'self'", originOf(env.NEXT_PUBLIC_SUPABASE_URL), CV_UPLOAD_ORIGIN]
+  // The local harness serves the simulated CV upload from the loopback API.
+  if (env.HARNESS_MODE === 'local') connect.push(originOf(env.NEXT_PUBLIC_API_BASE_URL))
+  const script = ["'self'", "'unsafe-inline'", ...(env.NODE_ENV === 'development' ? ["'unsafe-eval'"] : [])]
+  return [
+    "default-src 'self'",
+    `script-src ${script.join(' ')}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src ${[...new Set(connect.filter(Boolean))].join(' ')}`,
+    "frame-src 'self'",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "object-src 'none'",
+  ].join('; ')
+}
+
+function securityHeaders(env = process.env) {
+  return [
+    { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+    { key: 'X-Frame-Options', value: 'DENY' },
+    { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+    { key: 'X-Content-Type-Options', value: 'nosniff' },
+    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=()' },
+    { key: 'Content-Security-Policy-Report-Only', value: reportOnlyContentSecurityPolicy(env) },
+  ]
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
@@ -16,25 +57,11 @@ const nextConfig = {
     unoptimized: true,
   },
   async headers() {
-    const corsHeaders = [
-      {
-        key: "Access-Control-Allow-Origin",
-        value: "*",
-      },
-      {
-        key: "Access-Control-Allow-Methods",
-        value: "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-      },
-      {
-        key: "Access-Control-Allow-Headers",
-        value: "Content-Type, Authorization",
-      },
-    ]
-
     return [
       {
-        source: "/api/:path*",
-        headers: corsHeaders,
+        // Every path except the inline CV PDF, which sets its own headers so the browser viewer can render it.
+        source: GLOBAL_HEADERS_SOURCE,
+        headers: securityHeaders(),
       },
     ]
   },

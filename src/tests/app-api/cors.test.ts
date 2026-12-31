@@ -10,6 +10,13 @@ describe('api cors helpers', () => {
     expect(response.status).toBe(201)
     expect(await response.text()).toBe('ok')
     expect(response.headers.get('Content-Type')).toBe('text/plain')
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*')
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
+  })
+
+  it('grants no cross-origin access and keeps OPTIONS as 204', () => {
+    expect(CORS_HEADERS).toEqual({})
+    const response = corsOptionsResponse()
+    expect(response.status).toBe(204)
+    expect([...response.headers.keys()].some(key => key.startsWith('access-control-'))).toBe(false)
   })
 })

@@ -64,7 +64,7 @@ foreach ($entry in $copies.GetEnumerator()) {
 
 Use Claude Code v2.1.349 ou posterior para aplicar o limite `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=3` de `.claude/settings.json`. Em versões anteriores, siga o teto de três pelo guia compartilhado. `CLAUDE.md` carrega as regras por `@AGENTS.md`. Os quatro papéis usam `model: inherit`, herdando o modelo Claude escolhido para a tarefa principal. A coordenação usa os subagentes nativos da sessão. [Configuração oficial de subagentes](https://code.claude.com/docs/en/sub-agents)
 
-A skill `to-tickets` é acionada pelo coordenador nas tarefas complexas, no front, na API ou em ambos. Ela inclui os tickets no plano e, após a aprovação, mantém um único `TICKETS-<feature>.md` na pasta pai, fora dos repositórios. O coordenador distribui os tickets aos papéis e apaga o arquivo ao final da entrega, com a confirmação do usuário. No Codex, o guia compartilhado aponta para o mesmo `SKILL.md`. [Configuração oficial de skills](https://code.claude.com/docs/en/skills)
+A skill `to-tickets` é acionada pelo coordenador nas tarefas complexas, no front, na API ou em ambos. Ela inclui os tickets no plano e, após a aprovação, mantém um único `TICKETS-<feature>.md` na pasta pai, fora dos repositórios. O coordenador distribui os tickets aos papéis e, ao final da entrega e com a confirmação do usuário, move o arquivo para `tickets-concluidos/` na pasta pai, como histórico. No Codex, o guia compartilhado aponta para o mesmo `SKILL.md`. [Configuração oficial de skills](https://code.claude.com/docs/en/skills)
 
 ## Verificar em uma nova sessão
 

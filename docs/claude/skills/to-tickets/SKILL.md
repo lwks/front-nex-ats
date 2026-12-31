@@ -1,16 +1,16 @@
 ---
 name: to-tickets
-description: Divide o plano de uma tarefa complexa do ATS em tickets de fatias verticais e mantém um único TICKETS-<feature>.md na pasta pai do workspace até a entrega. Use sempre que o fluxo complexo do AGENTS.md se aplicar (feature nova, integração front/back, mudança de contrato, autenticação, persistência ou ambiguidade), no Plan mode depois do parecer PM → Tech Lead e antes do plano final, e ao executar, retomar ou encerrar um plano que já tenha tickets. Vale para front-nex-ats, lambda-api-next ou ambos.
+description: Divide o plano de uma tarefa complexa do ATS em tickets de fatias verticais e mantém um único TICKETS-<feature>.md na pasta pai do workspace até a entrega, quando o arquivo é movido para tickets-concluidos/. Use sempre que o fluxo complexo do AGENTS.md se aplicar (feature nova, integração front/back, mudança de contrato, autenticação, persistência ou ambiguidade), no Plan mode depois do parecer PM → Tech Lead e antes do plano final, e ao executar, retomar ou encerrar um plano que já tenha tickets. Vale para front-nex-ats, lambda-api-next ou ambos.
 ---
 
 # Tickets do ATS
 
-Adaptado de `skills/engineering/to-tickets` de [mattpocock/skills](https://github.com/mattpocock/skills), sob a licença MIT em `LICENSE`. A adaptação grava um único arquivo na pasta pai, usa os papéis do workspace e acompanha o arquivo até sua exclusão.
+Adaptado de `skills/engineering/to-tickets` de [mattpocock/skills](https://github.com/mattpocock/skills), sob a licença MIT em `LICENSE`. A adaptação grava um único arquivo na pasta pai, usa os papéis do workspace e acompanha o arquivo até arquivá-lo em `tickets-concluidos/`.
 
 ## Quando usar
 
 - Use no fluxo complexo do `AGENTS.md` da pasta pai, em mudanças somente no front, somente na API ou nos dois repositórios. Tarefas simples seguem sem tickets. Se uma tarefa simples for promovida a complexa, crie os tickets nesse momento.
-- O coordenador é a sessão principal. Somente ele cria, distribui, atualiza e apaga o arquivo. Subagentes recebem o ticket na passagem de trabalho e devolvem a entrega sem editar o arquivo.
+- O coordenador é a sessão principal. Somente ele cria, distribui, atualiza e arquiva o arquivo. Subagentes recebem o ticket na passagem de trabalho e devolvem a entrega sem editar o arquivo.
 - Os tickets não substituem PM → Tech Lead. Eles organizam os critérios do PM e a análise do Tech Lead.
 
 ## 1. Reunir o contexto
@@ -18,6 +18,7 @@ Adaptado de `skills/engineering/to-tickets` de [mattpocock/skills](https://githu
 - Use a conversa, os critérios do PM e o parecer do Tech Lead. Se o usuário indicar uma especificação ou issue, leia o conteúdo completo.
 - Identifique os repositórios afetados: `front-nex-ats`, `lambda-api-next` ou ambos. Leia o `AGENTS.md` de cada um para saber as verificações exigidas.
 - Procure `TICKETS-*.md` na pasta pai. Retome o arquivo da mesma feature. Se houver arquivo de outra feature, pergunte ao usuário antes de prosseguir.
+- Consulte `tickets-concluidos/`, na pasta pai, quando uma entrega anterior ajudar: decisões, contratos, evidências e pendências. Esses arquivos são histórico. Não os retome nem os edite, salvo pedido do usuário.
 
 ## 2. Montar as fatias verticais
 
@@ -26,7 +27,7 @@ Adaptado de `skills/engineering/to-tickets` de [mattpocock/skills](https://githu
 - Mudança de contrato mantém compatibilidade com a versão publicada do outro lado. Use expandir → migrar → contrair: adicione a forma nova ao lado da antiga, migre os consumidores em tickets bloqueados pela expansão e remova a forma antiga em um ticket bloqueado por todas as migrações.
 - Coloque refatorações preparatórias nos primeiros tickets. Dimensione cada atribuição para caber em uma janela de contexto nova.
 - Declare em "Bloqueado por" somente os tickets que realmente impedem o início.
-- Cite as pastas e os arquivos autorizados, porque o arquivo dura só até a entrega. Evite trechos de código, exceto quando um schema ou contrato registra uma decisão com mais precisão que o texto.
+- Cite as pastas e os arquivos autorizados, porque o arquivo também fica como histórico da entrega. Evite trechos de código, exceto quando um schema ou contrato registra uma decisão com mais precisão que o texto.
 
 ## 3. Obter a aprovação
 
@@ -81,5 +82,6 @@ Remova as atribuições que não se aplicam. Em mudança somente no front ou som
 ## 6. Encerrar
 
 - Depois que todos os tickets estiverem concluídos e a revisão final do Tech Lead terminar, apresente ao usuário o que foi entregue, as evidências e as pendências.
-- Pergunte se alguma pendência deve ir para um registro permanente, como o `PENDENCIAS.md` do repositório. Transfira-a antes de apagar o arquivo.
-- Com a confirmação do usuário, apague `TICKETS-<feature-slug>.md`. Se a feature for abandonada, pergunte antes de apagar.
+- Pergunte se alguma pendência deve ir para um registro permanente, como o `PENDENCIAS.md` do repositório. Transfira-a antes de arquivar o arquivo.
+- Com a confirmação do usuário, marque o status geral como `concluído`, com a data e os commits, e mova `TICKETS-<feature-slug>.md` para `tickets-concluidos/`, na pasta pai. Crie a pasta se ela não existir. Ela também fica fora do Git.
+- Se a feature for abandonada, pergunte ao usuário se o arquivo vai para `tickets-concluidos/` com o status geral `abandonado` e o motivo, ou se deve ser apagado.

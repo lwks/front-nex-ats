@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 import {
+  CandidateLinkedin,
   COMPANY_APPLICATIONS_PAGE_SIZE,
   CompanyApplicationsView,
   deriveCompanyApplicationsState,
@@ -273,5 +274,24 @@ describe("deriveCompanyApplicationsState", () => {
     expect(state.resolvedCurrentPage).toBe(2)
     expect(state.visibleJobs.map((job) => job.id)).toEqual(["job-6", "job-7"])
     expect(state.resolvedSelectedJobGuid).toBe("job-1-guid")
+  })
+})
+
+describe("CandidateLinkedin", () => {
+  it("renders an https profile as an external link", () => {
+    const html = renderToStaticMarkup(<CandidateLinkedin url="https://linkedin.com/in/x" />)
+    expect(html).toContain('<a href="https://linkedin.com/in/x"')
+    expect(html).toContain('target="_blank"')
+  })
+
+  it.each(["javascript:alert(1)", "data:text/html,<script>alert(1)</script>", "http://linkedin.com/in/x", "linkedin.com/in/x", "not a url"])("renders %s as plain text without a link", url => {
+    const html = renderToStaticMarkup(<CandidateLinkedin url={url} />)
+    expect(html).not.toContain("<a")
+    expect(html).not.toContain("href")
+    expect(html).toContain("<p")
+  })
+
+  it("shows a placeholder when the profile is missing", () => {
+    expect(renderToStaticMarkup(<CandidateLinkedin url={undefined} />)).toContain("Nao informado")
   })
 })

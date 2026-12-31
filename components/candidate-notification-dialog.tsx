@@ -5,6 +5,65 @@ import { TriangleAlert } from 'lucide-react'
 import { CandidateNotificationFeedback, getNotificationFeedback } from '@/components/candidate-notification-feedback'
 import { getNotificationRecipients, sendCandidateNotification, type NotificationRecipient, type NotificationResult } from '@/services/candidate-notification-service'
 
+type NotificationOutcome = NotificationRecipient & NotificationResult
+export type NotificationQuota = { message: string; unsent: number }
+
+/** Sends in groups of 3 and dispatches no further group after the first daily-quota refusal (429). */
+export async function sendNotificationBatches(
+  recipients: NotificationRecipient[],
+  send: (recipient: NotificationRecipient) => Promise<NotificationResult>,
+  onBatch?: (batch: NotificationOutcome[]) => void,
+): Promise<{ results: NotificationOutcome[]; quota?: NotificationQuota }> {
+  const results: NotificationOutcome[] = []
+  for (let index = 0; index < recipients.length; index += 3) {
+    const batch = await Promise.all(recipients.slice(index, index + 3).map(async recipient => ({
+      ...recipient,
+      ...(recipient.hasEmail ? await send(recipient) : { status: 'skipped' as const, message: 'Candidato sem e-mail.' }),
+    })))
+    results.push(...batch)
+    onBatch?.(batch)
+    const refused = batch.filter(result => result.quotaExceeded)
+    if (refused.length) {
+      // Candidates without e-mail are never sent, so they are not counted as left out by the quota.
+      const notDispatched = recipients.slice(index + 3).filter(recipient => recipient.hasEmail).length
+      return { results, quota: { message: refused[0].message, unsent: refused.length + notDispatched } }
+    }
+  }
+  return { results }
+}
+
+export function CandidateNotificationQuotaNotice({ quota }: { quota: NotificationQuota }) {
+  return (
+    <div role="alert" className="mt-5 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
+      <TriangleAlert aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0" />
+      <div>
+        <h3 className="font-semibold">Envio interrompido</h3>
+        <p className="mt-2 text-sm leading-relaxed">{quota.message}</p>
+        <p className="mt-2 text-sm font-medium leading-relaxed">{quota.unsent} {quota.unsent === 1 ? 'candidato ficou' : 'candidatos ficaram'} sem aviso.</p>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Splits the outcome: candidates refused by the daily quota (429) appear only in the quota notice,
+ * so the generic feedback covers the other results (accepted, skipped, other failures).
+ * Returns `feedbackResults: null` when nothing is left for the generic feedback.
+ */
+export function getNotificationSummary(results: NotificationOutcome[], quota: NotificationQuota | null) {
+  if (!quota) return { feedbackResults: results, quota: null, warning: getNotificationFeedback(results).warning }
+  const remaining = results.filter(result => !result.quotaExceeded)
+  return { feedbackResults: remaining.length ? remaining : null, quota, warning: true }
+}
+
+export function CandidateNotificationSummary({ results, quota }: { results: NotificationOutcome[]; quota: NotificationQuota | null }) {
+  const summary = getNotificationSummary(results, quota)
+  return <>
+    {summary.feedbackResults ? <CandidateNotificationFeedback results={summary.feedbackResults} /> : null}
+    {summary.quota ? <CandidateNotificationQuotaNotice quota={summary.quota} /> : null}
+  </>
+}
+
 export function CandidateNotificationDialog({ jobId, jobTitle, cycle = 1, candidateId, closeJob, onClose }: {
   jobId: string; jobTitle: string; cycle?: number; candidateId?: string; closeJob?: () => Promise<void>; onClose: () => void
 }) {
@@ -18,7 +77,8 @@ export function CandidateNotificationDialog({ jobId, jobTitle, cycle = 1, candid
   const [done, setDone] = useState(false)
   const [closed, setClosed] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [results, setResults] = useState<Array<NotificationRecipient & NotificationResult>>([])
+  const [results, setResults] = useState<NotificationOutcome[]>([])
+  const [quota, setQuota] = useState<NotificationQuota | null>(null)
   const inFlight = useRef(false)
   const titleId = useId()
   const dialogRef = useRef<HTMLElement>(null)
@@ -54,14 +114,10 @@ export function CandidateNotificationDialog({ jobId, jobTitle, cycle = 1, candid
       if (closeJob && !closed) { await closeJob(); setClosed(true) }
       if (notify) {
         // Small batches keep each server request bounded; no automatic retries.
-        for (let index = 0; index < recipients.length; index += 3) {
-          const batch = await Promise.all(recipients.slice(index, index + 3).map(async recipient => ({
-            ...recipient,
-            ...(recipient.hasEmail ? await sendCandidateNotification(jobId, recipient.id, subject, text, cycle)
-              : { status: 'skipped' as const, message: 'Candidato sem e-mail.' }),
-          })))
-          setResults(previous => [...previous, ...batch])
-        }
+        const outcome = await sendNotificationBatches(recipients,
+          recipient => sendCandidateNotification(jobId, recipient.id, subject, text, cycle),
+          batch => setResults(previous => [...previous, ...batch]))
+        if (outcome.quota) setQuota(outcome.quota)
       }
       setDone(true)
     } catch { setError(closeJob && !closed
@@ -71,7 +127,7 @@ export function CandidateNotificationDialog({ jobId, jobTitle, cycle = 1, candid
   }
 
   const title = closeJob ? 'Encerrar vaga' : 'Enviar e-mail ao candidato'
-  const showWarning = Boolean(error) || (done && notify && getNotificationFeedback(results).warning)
+  const showWarning = Boolean(error) || (done && notify && getNotificationSummary(results, quota).warning)
   const invalidMessage = notify && (!subject.trim() || !text.trim() || /[\r\n\x00]/.test(subject) || new TextEncoder().encode(text).length > 51200)
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
@@ -103,7 +159,7 @@ export function CandidateNotificationDialog({ jobId, jobTitle, cycle = 1, candid
         </> : null}
         {closed ? <p role="status" className="mt-4 font-semibold text-green-800">Vaga encerrada com sucesso.</p> : null}
         {busy && notify ? <p role="status" className="mt-3">Processando e-mails: {results.length}/{recipients.length}. Aguarde antes de sair desta página.</p> : null}
-        {done && notify ? <CandidateNotificationFeedback results={results} /> : null}
+        {done && notify ? <CandidateNotificationSummary results={results} quota={quota} /> : null}
         {error ? <div role="alert" className="mt-5 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
           <TriangleAlert aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0" />
           <div><h3 className="font-semibold">{loadFailed ? 'Destinatários indisponíveis' : closeJob && !closed ? 'Não foi possível encerrar a vaga' : 'Não foi possível concluir a ação'}</h3><p className="mt-2 text-sm leading-relaxed">{error}</p></div>
