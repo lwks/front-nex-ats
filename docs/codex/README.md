@@ -14,6 +14,7 @@ Abra a pasta pai dos dois repositórios depois de instalar os arquivos a seguir.
 | Claude Code | `claude/CLAUDE.md` | `CLAUDE.md` |
 | Claude Code | `claude/settings.json` | `.claude/settings.json` |
 | Claude Code | `claude/agents/{pm,tech_lead,dev,qa}.md` | `.claude/agents/{pm,tech_lead,dev,qa}.md` |
+| Claude Code | `claude/skills/to-tickets/{SKILL.md,LICENSE}` | `.claude/skills/to-tickets/{SKILL.md,LICENSE}` |
 
 O bloco PowerShell abaixo instala os dois clientes. Arquivos iguais são reaproveitados. Se houver diferenças, compare os arquivos indicados e mescle suas opções antes de instalar. Em Linux/macOS, use os mesmos destinos da tabela. Transfira apenas as fontes listadas e preserve configurações pessoais, sessões, logs e credenciais.
 
@@ -25,6 +26,8 @@ $copies = [ordered]@{
     'codex/config.toml' = '.codex/config.toml'
     'claude/CLAUDE.md' = 'CLAUDE.md'
     'claude/settings.json' = '.claude/settings.json'
+    'claude/skills/to-tickets/SKILL.md' = '.claude/skills/to-tickets/SKILL.md'
+    'claude/skills/to-tickets/LICENSE' = '.claude/skills/to-tickets/LICENSE'
 }
 foreach ($role in 'pm', 'tech_lead', 'dev', 'qa') {
     $copies["codex/agents/$role.toml"] = ".codex/agents/$role.toml"
@@ -61,12 +64,14 @@ foreach ($entry in $copies.GetEnumerator()) {
 
 Use Claude Code v2.1.349 ou posterior para aplicar o limite `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=3` de `.claude/settings.json`. Em versões anteriores, siga o teto de três pelo guia compartilhado. `CLAUDE.md` carrega as regras por `@AGENTS.md`. Os quatro papéis usam `model: inherit`, herdando o modelo Claude escolhido para a tarefa principal. A coordenação usa os subagentes nativos da sessão. [Configuração oficial de subagentes](https://code.claude.com/docs/en/sub-agents)
 
+A skill `to-tickets` é acionada pelo coordenador nas tarefas complexas, no front, na API ou em ambos. Ela inclui os tickets no plano e, após a aprovação, mantém um único `TICKETS-<feature>.md` na pasta pai, fora dos repositórios. O coordenador distribui os tickets aos papéis e apaga o arquivo ao final da entrega, com a confirmação do usuário. No Codex, o guia compartilhado aponta para o mesmo `SKILL.md`. [Configuração oficial de skills](https://code.claude.com/docs/en/skills)
+
 ## Verificar em uma nova sessão
 
 1. Abra a pasta pai e siga o fluxo normal de confiança do cliente. Confira as fontes e os arquivos instalados.
 2. No Codex, abra a nova sessão e verifique a descoberta de `pm`, `tech_lead`, `dev` e `qa` pelas ferramentas de agentes. Inspecione as delegações com `/subagents`.
 3. No Claude Code, use `/agents` para verificar os quatro papéis de projeto e `/context all` para verificar as instruções carregadas. Em versões com suporte, `claude plugin validate .claude/agents` confere o formato dos arquivos.
-4. Em cada cliente, peça “Planeje um ajuste de texto no guia do front. Use PM e Tech Lead em sequência e devolva um plano breve”. Confira duas delegações reais em ordem, a ausência de edições e o respeito à branch. Para observar o fluxo complexo, peça um plano de integração front/API e confira critérios, impactos e verificações. Esses exercícios usam somente análise.
+4. Em cada cliente, peça “Planeje um ajuste de texto no guia do front. Use PM e Tech Lead em sequência e devolva um plano breve”. Confira duas delegações reais em ordem, a ausência de edições e o respeito à branch. Para observar o fluxo complexo, peça um plano de integração front/API e confira critérios, impactos, verificações e a lista de tickets da skill `to-tickets`. Esses exercícios usam somente análise e não gravam o arquivo de tickets.
 
 Descoberta de papéis, execução de subagentes, integração HTTP e E2E são verificações distintas. Registre as evidências disponíveis e as pendências.
 

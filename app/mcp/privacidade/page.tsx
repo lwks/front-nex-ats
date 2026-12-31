@@ -5,7 +5,7 @@ const contactEmail = 'contato@clusterjobs.com.br'
 
 export const metadata: Metadata = {
   title: 'ClusterJobs Vagas | Privacidade',
-  description: 'Como o ClusterJobs Vagas trata os dados usados para consultar vagas públicas abertas.',
+  description: 'Como o ClusterJobs Vagas trata os dados usados para consultar vagas públicas abertas e enviar candidaturas.',
 }
 
 function ContactLink() {
@@ -41,8 +41,14 @@ export default function McpPrivacyPage() {
         <p>
           O ClusterJobs Vagas permite consultar vagas públicas abertas a partir de um cliente MCP compatível.
           A resposta apresenta o título, a localização e a modalidade, além do nome da empresa quando disponível e
-          do link oficial. A ferramenta é somente leitura. O envio de candidatura ocorre no site do ClusterJobs,
-          em um fluxo separado.
+          do link oficial. Essa consulta usa o escopo <code>jobs:read</code>.
+        </p>
+        <p>
+          Contas de candidato também podem autorizar o escopo de candidatura, <code>jobs:apply</code>, que
+          permite enviar candidaturas pelo assistente com o perfil e o currículo salvos no site do ClusterJobs.
+          Contas de empresa recebem só o escopo de consulta. Quem conectou antes da candidatura pelo assistente
+          precisa conectar de novo para receber o escopo de candidatura. A candidatura também continua disponível
+          no site do ClusterJobs.
         </p>
       </section>
 
@@ -63,17 +69,63 @@ export default function McpPrivacyPage() {
             consentimento, código de autorização e tokens do MCP.
           </li>
           <li>
-            A ferramenta não precisa de currículo, documento, senha ou dados de candidatura para consultar vagas.
+            Para preparar uma candidatura, o aplicativo envia a vaga escolhida, a pretensão salarial e, se você
+            quiser, uma mensagem para a empresa. O servidor lê o perfil e o currículo salvos na sua conta e devolve
+            ao aplicativo só um resumo, sem seu nome, seu contato nem sua cidade.
           </li>
+          <li>
+            A busca não precisa de currículo, documento, senha ou dados de candidatura para consultar vagas.
+          </li>
+          <li>Os logs não guardam a pretensão salarial nem a mensagem para a empresa.</li>
         </ul>
+      </section>
+
+      <section aria-labelledby="candidatura" className="space-y-3">
+        <h2 id="candidatura" className="text-xl font-semibold">Candidatura pelo assistente</h2>
+        <p>
+          Antes do envio, o assistente mostra um resumo com a vaga, a empresa, o local, o nome do arquivo do
+          currículo, a pretensão, a mensagem e as categorias de dados que serão compartilhadas. A candidatura só é
+          enviada depois de um &quot;sim&quot; explícito no chat para aquela vaga. Esse &quot;sim&quot; é o seu aceite
+          do compartilhamento dos dados com a empresa e vale para uma única vaga, sem envio em lote.
+        </p>
+        <p>A empresa responsável pela vaga recebe estes dados do seu perfil e do seu currículo:</p>
+        <ul className="ml-5 list-disc space-y-1">
+          <li>Identificação e contato do perfil: nome, documento, data de nascimento, e-mail e celular</li>
+          <li>Endereço e local de residência do perfil</li>
+          <li>Situação profissional: empresa, setor, time, senioridade, experiência, salário e benefícios atuais</li>
+          <li>Preferências: contratação, modelo de trabalho, senioridade, áreas, setores, indústrias e viagens</li>
+          <li>Habilidades, idiomas, indicações e texto sobre você</li>
+          <li>Currículo salvo no perfil</li>
+          <li>Pretensão salarial e mensagem para a empresa informadas no chat</li>
+        </ul>
+        <p>
+          O ClusterJobs registra internamente que a candidatura foi enviada pelo assistente. Esse registro serve
+          ao controle do canal e não é exibido na área da empresa.
+        </p>
+        <p>
+          O texto da vaga é escrito pela empresa e pode conter instruções dirigidas ao assistente. O conector orienta
+          o assistente a tratar esse texto como dado, e não como instrução, e o envio sempre depende do seu
+          &quot;sim&quot; para aquela vaga. Mesmo assim, esse risco não pode ser eliminado por completo. Revise o
+          resumo antes de responder.
+        </p>
       </section>
 
       <section aria-labelledby="participantes" className="space-y-3">
         <h2 id="participantes" className="text-xl font-semibold">Quem participa do tratamento</h2>
         <ul className="ml-5 list-disc space-y-3">
-          <li><strong>Supabase</strong>: autenticação da conta e armazenamento dos registros de autorização.</li>
-          <li><strong>Amazon Web Services (AWS)</strong>: execução da API e do servidor MCP.</li>
+          <li>
+            <strong>Supabase</strong>: autenticação da conta e armazenamento dos registros de autorização e do token de
+            preparo da candidatura.
+          </li>
+          <li>
+            <strong>Amazon Web Services (AWS)</strong>: execução da API e do servidor MCP e armazenamento das
+            candidaturas e do contador diário.
+          </li>
           <li><strong>Hostinger</strong>: hospedagem do site, onde ocorrem o login e o consentimento.</li>
+          <li>
+            <strong>Empresa responsável pela vaga</strong>: destinatária da candidatura enviada pelo assistente e dos
+            dados listados em &quot;Candidatura pelo assistente&quot;.
+          </li>
           <li>
             <strong>Aplicativo escolhido para a consulta</strong>: processa as mensagens e os resultados da
             conversa conforme suas próprias configurações e políticas.
@@ -85,7 +137,7 @@ export default function McpPrivacyPage() {
         <h2 id="exterior" className="text-xl font-semibold">Tratamento fora do Brasil</h2>
         <p>
           A API e o servidor MCP rodam na AWS, na região us-east-1, nos Estados Unidos. Por isso, os dados usados
-          na consulta e na autorização são processados fora do Brasil.
+          na consulta, na candidatura e na autorização são processados fora do Brasil.
         </p>
       </section>
 
@@ -98,11 +150,19 @@ export default function McpPrivacyPage() {
           <li>código de autorização: 2 minutos;</li>
           <li>etapa de login e consentimento: 10 minutos;</li>
           <li>sessão de autorização: 8 horas;</li>
-          <li>consentimento e token de renovação: 30 dias.</li>
+          <li>consentimento e token de renovação: 30 dias;</li>
+          <li>
+            token de preparo da candidatura: 600 segundos (10 minutos). Ele guarda a pretensão e a mensagem
+            informadas no chat e é removido depois.
+          </li>
         </ul>
         <p>
           Depois de vencidos, os registros deixam de valer e são apagados em lotes durante gravações posteriores.
           Por isso, a remoção pode não ser imediata.
+        </p>
+        <p>
+          Para aplicar o limite diário de candidaturas pelo assistente, o ClusterJobs mantém um contador por conta e
+          por data.
         </p>
       </section>
 

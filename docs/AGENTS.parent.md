@@ -15,6 +15,12 @@ Abra a pasta pai dos repositórios no cliente de agentes. Os repositórios irmã
 - PM e Tech Lead encaminham dúvidas materiais ao coordenador, que consulta o usuário e aguarda resposta para decisões dependentes. Reaproveite respostas já recebidas. Se um impacto técnico mudar critérios, devolva ao PM via coordenador. Achados do QA voltam ao Dev pelo coordenador e o QA revalida a correção.
 - Use até três subagentes simultâneos, respeitando limites inferiores do cliente. Distribua somente trabalhos independentes e separe arquivos de edição. Cada passagem informa papel, objetivo, critérios, escopo de arquivos, dependências, respostas e dúvidas, comandos autorizados e entrega esperada. Se o cliente não oferecer os papéis, registre a limitação.
 
+## Tickets de tarefas complexas
+
+- No fluxo complexo, depois de PM → Tech Lead, o coordenador divide o plano em tickets com a skill `to-tickets`, em `.claude/skills/to-tickets/SKILL.md` com fonte em `front-nex-ats/docs/claude/skills/to-tickets/`. No Codex, leia esse arquivo como guia. A regra vale para tarefas no front, na API ou em ambos. Os tickets são aprovados junto com o plano.
+- Após a aprovação, o coordenador grava um único `TICKETS-<feature>.md` nesta pasta pai, fora dos repositórios e dos commits. Ele distribui os tickets aos papéis e atualiza status e evidências. Subagentes recebem o ticket na passagem e não editam o arquivo.
+- Depois do QA e da revisão final do Tech Lead, o coordenador apresenta o resumo. Com a confirmação do usuário, transfere as pendências permanentes e apaga o arquivo.
+
 ## Harness e validação
 
 - O QA é o único operador do harness durante a validação. O coordenador deve obter e repassar autorização humana explícita para cada comando e alcance, incluindo `dev:local`, `test:e2e:local`, `local:doctor`, `local:reset` e o uso direto dos launchers `scripts/local-harness.mjs` e `scripts/local-harness.cjs` no front ou no back. Reset exige autorização própria. Pedido genérico para implementar ou testar é insuficiente.
