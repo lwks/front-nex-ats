@@ -655,6 +655,19 @@ export function CompanyApplicationsView({
   )
 }
 
+/** Only https URLs become links; anything else (javascript:, data:, http:, invalid) is shown as plain text. */
+export function CandidateLinkedin({ url }: { url?: string | null }) {
+  if (!url) return <p className="text-sm font-medium text-gray-700">Nao informado</p>
+  let isHttps = false
+  try { isHttps = new URL(url).protocol === "https:" } catch { isHttps = false }
+  if (!isHttps) return <p className="break-all text-sm font-medium text-gray-700">{url}</p>
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="break-all text-sm font-medium text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+      {url}
+    </a>
+  )
+}
+
 export function CompanyApplicationsPage({ companyUserId, accountLabel }: { companyUserId: string; accountLabel?: string }) {
   const [notificationTarget, setNotificationTarget] = useState<{ jobId: string; jobTitle: string; cycle: number; candidateId?: string; close: boolean } | null>(null)
   const [reopenTarget, setReopenTarget] = useState<CompanyApplicationsJob | null>(null)
@@ -1153,11 +1166,7 @@ export function CompanyApplicationsPage({ companyUserId, accountLabel }: { compa
               </div>
               <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">LinkedIn</p>
-                {hydratedSelectedCandidate.linkedinUrl ? (
-                  <a href={hydratedSelectedCandidate.linkedinUrl} target="_blank" rel="noreferrer" className="break-all text-sm font-medium text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                    {hydratedSelectedCandidate.linkedinUrl}
-                  </a>
-                ) : <p className="text-sm font-medium text-gray-700">Nao informado</p>}
+                <CandidateLinkedin url={hydratedSelectedCandidate.linkedinUrl} />
               </div>
               <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Localizacao</p>

@@ -34,6 +34,23 @@ describe('candidate notification BFF', () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ message: 'Indisponível' }, { status })); vi.stubGlobal('fetch', fetchMock)
     expect((await POST(request(), context)).status).toBe(status); expect(fetchMock).toHaveBeenCalledTimes(1)
   })
+  it('forwards the daily quota refusal with its message and Retry-After, without retries', async () => {
+    const message = 'Limite diário de e-mails atingido. Tente novamente amanhã.'
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ message }, { status: 429, headers: { 'Retry-After': '3600' } })); vi.stubGlobal('fetch', fetchMock)
+    const result = await POST(request(), context)
+    expect(result.status).toBe(429)
+    expect(await result.json()).toEqual({ message })
+    expect(result.headers.get('Retry-After')).toBe('3600')
+    expect(result.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it('uses a default quota message when the backend 429 has no body or Retry-After', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 429 })))
+    const result = await POST(request(), context)
+    expect(result.status).toBe(429)
+    expect((await result.json()).message).toContain('Limite diário')
+    expect(result.headers.get('Retry-After')).toBeNull()
+  })
   it.each([{ ...body, to: 'forged@example.com' }, { ...body, subject: 'bad\nheader' }, { ...body, text: '' }, { ...body, candidateId: null }])('rejects forged/invalid messages', async input => {
     const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock)
     expect((await POST(request(input), context)).status).toBe(400); expect(fetchMock).not.toHaveBeenCalled()
